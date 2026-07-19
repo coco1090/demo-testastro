@@ -1,0 +1,118 @@
+---
+// /contact — general contact form, posting to /api/contact. See
+// /rendez-vous for the separate date/time booking flow; this page is for
+// open-ended messages instead.
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import { ICONS } from "../lib/icons";
+---
+
+<Layout title="Contact — Cabinet Dupont" description="Contactez le cabinet pour un premier échange sur votre projet, sans engagement.">
+  <section class="mx-auto max-w-2xl px-6 py-24">
+    <div class="mb-10">
+      <PageHeader
+        icon={ICONS.contact}
+        eyebrow="Contact"
+        description="Remplissez le formulaire ci-dessous, nous revenons vers vous rapidement."
+        center
+      >
+        Parlons de votre projet
+      </PageHeader>
+    </div>
+
+    <form
+      id="contact-form"
+      class="reveal-3d tilt paper-card corner-frame space-y-6 rounded p-8 sm:p-10"
+      novalidate
+    >
+      <div class="tilt-layer grid gap-6 sm:grid-cols-2">
+        <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+          Nom
+          <input type="text" id="name" name="name" required maxlength="100" autocomplete="name" class="rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+        </label>
+        <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+          Email
+          <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" class="rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+        </label>
+      </div>
+
+      <label class="tilt-layer flex flex-col gap-2 text-sm font-medium text-ink">
+        Objet
+        <input type="text" id="subject" name="subject" maxlength="150" class="rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+      </label>
+
+      <label class="tilt-layer flex flex-col gap-2 text-sm font-medium text-ink">
+        Message
+        <textarea id="message" name="message" rows="6" required maxlength="5000" class="min-h-40 rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10"></textarea>
+      </label>
+
+      <!-- Champ piège anti-spam : masqué visuellement mais accessible aux bots -->
+      <div class="h-0 w-0 overflow-hidden opacity-0" aria-hidden="true">
+        <label for="website">Ne pas remplir ce champ</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <button
+        type="submit"
+        class="tilt-layer magnetic inline-flex w-full items-center justify-center gap-2 rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+      >
+        <span data-label>Envoyer</span>
+      </button>
+
+      <p id="form-status" role="status" aria-live="polite" class="tilt-layer text-sm"></p>
+    </form>
+  </section>
+
+  <script>
+    function setup() {
+      const form = document.querySelector<HTMLFormElement>("#contact-form");
+      if (!form || form.dataset.bound === "true") return;
+      form.dataset.bound = "true";
+
+      const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+      const label = button?.querySelector<HTMLSpanElement>("[data-label]");
+      const status = form.querySelector<HTMLParagraphElement>("#form-status");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!button || !label || !status) return;
+
+        const data = Object.fromEntries(new FormData(form).entries());
+
+        button.disabled = true;
+        label.textContent = "Envoi en cours…";
+        status.textContent = "";
+        status.className = "tilt-layer text-sm text-ink-muted";
+
+        try {
+          const res = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          const result = await res.json();
+
+          if (res.ok && result.ok) {
+            form.reset();
+            status.textContent = result.simulated
+              ? "Message validé (mode démo : aucun email réel envoyé pour l'instant)."
+              : "Message envoyé avec succès, merci !";
+            status.className = "tilt-layer text-sm text-emerald-700";
+          } else {
+            status.textContent = result.error ?? "Une erreur est survenue, réessayez.";
+            status.className = "tilt-layer text-sm text-accent";
+          }
+        } catch {
+          status.textContent = "Impossible de contacter le serveur, réessayez plus tard.";
+          status.className = "tilt-layer text-sm text-accent";
+        } finally {
+          button.disabled = false;
+          label.textContent = "Envoyer";
+        }
+      });
+    }
+
+    setup();
+    document.addEventListener("astro:page-load", setup);
+  </script>
+</Layout>

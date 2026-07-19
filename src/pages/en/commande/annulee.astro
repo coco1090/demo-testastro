@@ -1,0 +1,20 @@
+---
+// English version of /commande/annulee — see src/pages/commande/annulee.astro.
+import Layout from "../../../layouts/Layout.astro";
+---
+
+<Layout locale="en" title="Payment cancelled — Cabinet Dupont" description="Your payment was cancelled." noindex>
+  <section class="mx-auto max-w-2xl px-6 py-24 text-center">
+    <p class="reveal text-sm font-semibold uppercase tracking-widest text-accent">Payment cancelled</p>
+    <h1 class="reveal mt-4 font-serif text-4xl font-bold tracking-tight text-ink">Your order wasn't completed</h1>
+    <p class="reveal mt-4 text-ink-muted">No amount was charged. Your cart has been kept, you can resume payment whenever you like.</p>
+    <div class="reveal mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center">
+      <a href="/en/panier" class="magnetic rounded bg-accent px-8 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">
+        Back to cart
+      </a>
+      <a href="/en/tarifs" class="magnetic rounded border border-ink/20 px-8 py-3 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
+        See our pricing
+      </a>
+    </div>
+  </section>
+</Layout>

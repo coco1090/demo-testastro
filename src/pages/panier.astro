@@ -1,0 +1,188 @@
+---
+// /panier — reads/writes the cart from localStorage entirely client-side
+// (src/scripts/cart.ts); this frontmatter only serializes a display-only
+// catalog snapshot (id/name/price) into `data-catalog` on #cart-items so the
+// page's script can render line items without another request. `noindex`
+// since this is a personal, per-visitor page.
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import { ICONS } from "../lib/icons";
+import { PRODUCTS } from "../lib/products";
+
+const catalog = PRODUCTS.map((p) => ({ id: p.id, name: p.name.fr, priceCents: p.priceCents }));
+---
+
+<Layout title="Panier — Cabinet Dupont" description="Votre panier de services." noindex>
+  <section class="mx-auto max-w-3xl px-6 py-24">
+    <PageHeader icon={ICONS.tarifs} eyebrow="Panier">Votre panier</PageHeader>
+
+    <div id="cart-empty" class="reveal mt-12 hidden text-center text-ink-muted">
+      <p>Votre panier est vide.</p>
+      <a href="/tarifs" class="magnetic mt-6 inline-block rounded bg-accent px-6 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">
+        Découvrir nos tarifs
+      </a>
+    </div>
+
+    <div id="cart-items" class="mt-12 space-y-4" data-catalog={JSON.stringify(catalog)}></div>
+
+    <div id="cart-summary" class="reveal mt-8 hidden">
+      <div class="paper-card corner-frame rounded p-6">
+        <div class="flex items-center justify-between text-lg font-semibold text-ink">
+          <span>Total</span>
+          <span id="cart-total" class="font-serif text-2xl text-accent">0 €</span>
+        </div>
+
+        <label class="mt-6 flex flex-col gap-2 text-sm font-medium text-ink">
+          Email
+          <input type="email" id="checkout-email" required class="rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+        </label>
+        <label class="mt-4 flex flex-col gap-2 text-sm font-medium text-ink">
+          Nom
+          <input type="text" id="checkout-name" required class="rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+        </label>
+
+        <button
+          id="checkout-button"
+          type="button"
+          class="magnetic mt-6 w-full rounded bg-accent px-6 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span data-label>Passer au paiement</span>
+        </button>
+        <p id="checkout-status" role="status" aria-live="polite" class="mt-3 text-sm"></p>
+      </div>
+      <p class="mt-4 text-center text-xs text-ink-muted">Paiement sécurisé traité par Stripe. Aucune donnée bancaire n'est stockée sur ce site.</p>
+    </div>
+  </section>
+
+  <script>
+    import { getCart, setQuantity, removeFromCart, onCartChange, type CartLine } from "../scripts/cart";
+
+    interface CatalogEntry {
+      id: string;
+      name: string;
+      priceCents: number;
+    }
+
+    function formatEuros(cents: number): string {
+      return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+    }
+
+    function setup() {
+      const itemsEl = document.querySelector<HTMLElement>("#cart-items");
+      const emptyEl = document.querySelector<HTMLElement>("#cart-empty");
+      const summaryEl = document.querySelector<HTMLElement>("#cart-summary");
+      const totalEl = document.querySelector<HTMLElement>("#cart-total");
+      if (!itemsEl || !emptyEl || !summaryEl || !totalEl) return;
+
+      const catalog: CatalogEntry[] = JSON.parse(itemsEl.dataset.catalog || "[]");
+
+      function render() {
+        if (!itemsEl || !emptyEl || !summaryEl || !totalEl) return;
+        const lines: CartLine[] = getCart();
+
+        if (lines.length === 0) {
+          emptyEl.classList.remove("hidden");
+          summaryEl.classList.add("hidden");
+          itemsEl.innerHTML = "";
+          return;
+        }
+
+        emptyEl.classList.add("hidden");
+        summaryEl.classList.remove("hidden");
+
+        let total = 0;
+        itemsEl.innerHTML = "";
+        for (const line of lines) {
+          const product = catalog.find((p) => p.id === line.id);
+          if (!product) continue;
+          const lineTotal = product.priceCents * line.quantity;
+          total += lineTotal;
+
+          const row = document.createElement("div");
+          row.className = "reveal is-visible paper-card flex flex-wrap items-center justify-between gap-4 rounded p-5";
+          row.innerHTML = `
+            <div>
+              <p class="font-serif font-semibold text-ink">${product.name}</p>
+              <p class="text-sm text-ink-muted">${formatEuros(product.priceCents)} / unité</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <label class="flex items-center gap-2 text-sm text-ink-muted">
+                Qté
+                <input type="number" min="1" max="20" value="${line.quantity}" data-qty-for="${product.id}" class="w-16 rounded border border-ink/20 bg-paper px-2 py-1.5 text-center text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" />
+              </label>
+              <p class="w-24 text-right font-semibold text-ink">${formatEuros(lineTotal)}</p>
+              <button type="button" data-remove="${product.id}" class="text-sm font-semibold text-ink-muted hover:text-accent" aria-label="Retirer ${product.name}">✕</button>
+            </div>
+          `;
+          itemsEl.appendChild(row);
+        }
+
+        totalEl.textContent = formatEuros(total);
+
+        itemsEl.querySelectorAll<HTMLInputElement>("[data-qty-for]").forEach((input) => {
+          input.addEventListener("change", () => {
+            const id = input.dataset.qtyFor;
+            const qty = Math.max(1, Math.min(20, Number(input.value) || 1));
+            if (id) setQuantity(id, qty);
+          });
+        });
+        itemsEl.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const id = button.dataset.remove;
+            if (id) removeFromCart(id);
+          });
+        });
+      }
+
+      render();
+      onCartChange(render);
+
+      const checkoutButton = document.querySelector<HTMLButtonElement>("#checkout-button");
+      const checkoutStatus = document.querySelector<HTMLElement>("#checkout-status");
+      const emailInput = document.querySelector<HTMLInputElement>("#checkout-email");
+      const nameInput = document.querySelector<HTMLInputElement>("#checkout-name");
+      const label = checkoutButton?.querySelector<HTMLSpanElement>("[data-label]");
+
+      checkoutButton?.addEventListener("click", async () => {
+        if (!checkoutButton || !checkoutStatus || !label) return;
+        const email = emailInput?.value.trim() ?? "";
+        const name = nameInput?.value.trim() ?? "";
+
+        if (!email || !name) {
+          checkoutStatus.textContent = "Merci de renseigner votre nom et votre email.";
+          checkoutStatus.className = "mt-3 text-sm text-accent";
+          return;
+        }
+
+        checkoutButton.disabled = true;
+        label.textContent = "Redirection…";
+        checkoutStatus.textContent = "";
+
+        try {
+          const res = await fetch("/api/checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items: getCart(), email, name, locale: "fr" }),
+          });
+          const result = await res.json();
+          if (res.ok && result.url) {
+            window.location.href = result.url;
+          } else {
+            checkoutStatus.textContent = result.error ?? "Une erreur est survenue.";
+            checkoutStatus.className = "mt-3 text-sm text-accent";
+            checkoutButton.disabled = false;
+            label.textContent = "Passer au paiement";
+          }
+        } catch {
+          checkoutStatus.textContent = "Impossible de contacter le serveur.";
+          checkoutStatus.className = "mt-3 text-sm text-accent";
+          checkoutButton.disabled = false;
+          label.textContent = "Passer au paiement";
+        }
+      });
+    }
+
+    setup();
+    document.addEventListener("astro:page-load", setup);
+  </script>
+</Layout>

@@ -1,0 +1,97 @@
+---
+// /commande/succes — landed on either via Stripe's success_url (?session_id=...)
+// or, in simulation mode with no Stripe key, via ?order_id=... set directly by
+// /api/checkout. Clears the client-side cart once an order is confirmed
+// (see the #order-confirmed-marker + script at the bottom).
+export const prerender = false;
+import Layout from "../../layouts/Layout.astro";
+import { ordersRepo, type Order } from "../../lib/db";
+import { getStripe } from "../../lib/stripe";
+import { formatPrice } from "../../lib/products";
+
+const sessionId = Astro.url.searchParams.get("session_id");
+const orderIdParam = Astro.url.searchParams.get("order_id");
+
+let order: Order | undefined;
+
+if (sessionId) {
+  order = ordersRepo.getByStripeSessionId(sessionId);
+  // Filet de sécurité : si le webhook n'est pas encore arrivé, on vérifie
+  // directement auprès de Stripe plutôt que d'afficher un statut périmé.
+  if (order && order.status === "pending") {
+    const stripe = getStripe();
+    if (stripe) {
+      try {
+        const session = await stripe.checkout.sessions.retrieve(sessionId);
+        if (session.payment_status === "paid") {
+          ordersRepo.setStatusByStripeSessionId(sessionId, "paid");
+          order = ordersRepo.getByStripeSessionId(sessionId);
+        }
+      } catch {
+        // on garde le statut existant si Stripe ne répond pas
+      }
+    }
+  }
+} else if (orderIdParam && /^\d+$/.test(orderIdParam)) {
+  order = ordersRepo.getById(Number(orderIdParam));
+}
+
+const items = order ? (JSON.parse(order.items_json) as { name: string; priceCents: number; quantity: number }[]) : [];
+---
+
+<Layout title="Commande confirmée — Cabinet Dupont" description="Confirmation de votre commande." noindex>
+  <section class="mx-auto max-w-2xl px-6 py-24 text-center">
+    {order ? (
+      <>
+        <p class="reveal text-sm font-semibold uppercase tracking-widest text-accent">
+          {order.status === "paid" ? "Paiement confirmé" : "Commande enregistrée"}
+        </p>
+        <h1 class="reveal mt-4 font-serif text-4xl font-bold tracking-tight text-ink">Merci pour votre commande</h1>
+        <p class="reveal mt-4 text-ink-muted">
+          Un récapitulatif a été envoyé à {order.customer_email}. Nous revenons vers vous rapidement pour démarrer votre dossier.
+        </p>
+        {order.simulated === 1 && (
+          <p class="reveal mt-3 text-xs text-ink-muted">
+            (Mode démonstration : aucun paiement réel n'a été effectué — aucune clé Stripe n'est configurée sur ce site.)
+          </p>
+        )}
+
+        <div class="reveal-3d tilt paper-card corner-frame mt-10 rounded p-8 text-left">
+          <ul class="space-y-3">
+            {items.map((item) => (
+              <li class="tilt-layer flex items-center justify-between text-sm">
+                <span class="text-ink">{item.name} {item.quantity > 1 && <span class="text-ink-muted">× {item.quantity}</span>}</span>
+                <span class="font-semibold text-ink">{formatPrice(item.priceCents * item.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="tilt-layer mt-4 flex items-center justify-between border-t border-ink/10 pt-4 font-serif text-xl font-bold text-ink">
+            <span>Total</span>
+            <span class="text-accent">{formatPrice(order.amount_total)}</span>
+          </div>
+        </div>
+
+        <a href="/" class="magnetic mt-10 inline-block rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">
+          Retour à l'accueil
+        </a>
+        <div id="order-confirmed-marker" class="hidden" aria-hidden="true"></div>
+      </>
+    ) : (
+      <>
+        <p class="reveal text-sm font-semibold uppercase tracking-widest text-accent">Commande introuvable</p>
+        <h1 class="reveal mt-4 font-serif text-4xl font-bold tracking-tight text-ink">Nous n'avons pas retrouvé cette commande</h1>
+        <p class="reveal mt-4 text-ink-muted">Le lien utilisé n'est peut-être plus valide.</p>
+        <a href="/tarifs" class="magnetic mt-10 inline-block rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">
+          Voir nos tarifs
+        </a>
+      </>
+    )}
+  </section>
+
+  <script>
+    import { clearCart } from "../../scripts/cart";
+    if (document.querySelector("#order-confirmed-marker")) {
+      clearCart();
+    }
+  </script>
+</Layout>

@@ -1,11 +1,200 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+// Homepage (/). Hero title/subtitle come from the mini-CMS (getContent, editable
+// at /admin/content); everything else on this page is static copy. See
+// src/pages/en/index.astro for the English counterpart — kept as a separate
+// file rather than a shared template so each language's copy can diverge
+// freely without a translation-keys layer.
+import Layout from "../layouts/Layout.astro";
+import KineticText from "../components/KineticText.astro";
+import VideoBanner from "../components/VideoBanner.astro";
+import Marquee from "../components/Marquee.astro";
+import { getContent } from "../lib/content";
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const content = getContent("fr");
+
+const marqueeItems = [
+  "Conformité RGPD",
+  "Contrats & CGU/CGV",
+  "Propriété intellectuelle",
+  "Cybersécurité",
+  "E-commerce",
+  "Intelligence artificielle",
+];
+
+const services = [
+  { num: "01", titre: "Conformité RGPD", desc: "Audit, mise en conformité et accompagnement continu pour protéger les données de vos clients." },
+  { num: "02", titre: "Contrats & CGU/CGV", desc: "Rédaction et sécurisation de vos contrats, conditions générales et mentions légales." },
+  { num: "03", titre: "Propriété intellectuelle", desc: "Protection de vos marques, logiciels et créations face à la contrefaçon." },
+];
+
+const histoire = [
+  { annee: "2015", titre: "Création du cabinet", desc: "Maître Dupont fonde le cabinet après plusieurs années passées en cabinet spécialisé en propriété intellectuelle." },
+  { annee: "2018", titre: "Premier grand dossier RGPD", desc: "Accompagnement d'une scale-up française sur sa mise en conformité, quelques mois après l'entrée en application du règlement européen." },
+  { annee: "2021", titre: "Ouverture du pôle cybersécurité", desc: "Le cabinet étend son expertise à la gestion de crise et aux incidents de sécurité numérique." },
+  { annee: "2024", titre: "200e client accompagné", desc: "Entreprises, créateurs et indépendants : le cabinet franchit le cap des 200 dossiers traités." },
+];
+
+const avis = [
+  { nom: "Claire Fontaine", role: "Fondatrice, Atelier Numérique", texte: "Un accompagnement clair et réactif sur notre mise en conformité RGPD. Nous avons enfin une vision précise de nos obligations, sans jargon inutile." },
+  { nom: "Julien Meyer", role: "CEO, Nova Studio", texte: "Le cabinet a sécurisé nos contrats SaaS sans jamais ralentir notre développement commercial. Un vrai partenaire, pas seulement un prestataire." },
+  { nom: "Sarah Nguyen", role: "Cofondatrice, Kaïros Tech", texte: "Des explications limpides sur la propriété intellectuelle, un sujet qu'on maîtrisait mal. On se sent enfin protégés." },
+];
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Cabinet Dupont — Avocat en droit du numérique" description="Avocat spécialisé en droit du numérique, RGPD et propriété intellectuelle.">
+  <section class="relative mx-auto grid max-w-6xl gap-16 px-6 py-24 md:grid-cols-[1.1fr_0.9fr] md:items-center md:py-32">
+    <div>
+      <p class="reveal mb-4 text-sm font-semibold uppercase tracking-widest text-accent">Droit du numérique &amp; propriété intellectuelle</p>
+      <h1 class="max-w-xl font-serif text-4xl font-bold leading-tight tracking-tight text-ink md:text-6xl">
+        <KineticText text={content.hero_title} />
+      </h1>
+      <p class="reveal mt-6 max-w-xl text-lg text-ink-muted">{content.hero_subtitle}</p>
+      <div class="reveal mt-10 flex flex-col gap-4 sm:flex-row">
+        <a href="/rendez-vous" class="magnetic rounded bg-accent px-6 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">Prendre rendez-vous</a>
+        <a href="/domaines" class="magnetic rounded border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">Découvrir nos domaines</a>
+      </div>
+    </div>
+
+    <div class="reveal-3d relative hidden md:flex md:justify-center" style="perspective: 1200px;">
+      <div id="seal-3d-container" class="tilt relative flex h-64 w-64 items-center justify-center">
+        <svg id="seal-3d-fallback" class="tilt-layer h-64 w-64 text-ink" viewBox="0 0 200 200">
+          <g transform="translate(46,46) scale(4.5)" class="text-accent">
+            <path d="M12 3v18M5 7l-3 6a4 4 0 0 0 8 0l-3-6M19 7l-3 6a4 4 0 0 0 8 0l-3-6M3 7h18M8 3h8" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </svg>
+        <canvas id="seal-3d-canvas" class="tilt-layer absolute inset-0 hidden h-64 w-64" aria-hidden="true"></canvas>
+      </div>
+      <div class="tilt-layer paper-card absolute -bottom-4 left-1/2 -translate-x-1/2 rounded px-5 py-3 text-center">
+        <p class="font-serif text-xl font-bold text-accent" data-countup="10">0+</p>
+        <p class="text-xs uppercase tracking-wide text-ink-muted">années · <span data-countup="200">0+</span> clients</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Loaded lazily on idle: keeps the heavy three.js bundle off the critical
+    // rendering path so it never blocks first paint / time-to-interactive.
+    let dispose: (() => void) | undefined;
+
+    function boot() {
+      const run = () => {
+        import("../scripts/seal3d").then(({ initSeal3D, disposeSeal3D }) => {
+          initSeal3D();
+          dispose = disposeSeal3D;
+        });
+      };
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        setTimeout(run, 200);
+      }
+    }
+
+    boot();
+    document.addEventListener("astro:page-load", boot);
+    document.addEventListener("astro:before-swap", () => dispose?.());
+  </script>
+
+  <Marquee items={marqueeItems} />
+
+  <section id="domaines" class="border-y border-ink/10 bg-paper-dim/50 py-24">
+    <div class="mx-auto max-w-4xl px-6">
+      <h2 class="reveal font-serif text-3xl font-bold tracking-tight text-ink">Domaines d'intervention</h2>
+      <p class="reveal mt-3 max-w-xl text-ink-muted">Une expertise ciblée sur les enjeux juridiques du digital.</p>
+
+      <div class="mt-14 divide-y divide-ink/10 border-t border-ink/10">
+        {services.map((s) => (
+          <div class="reveal group grid gap-2 py-8 transition sm:grid-cols-[auto_1fr] sm:gap-8">
+            <span class="font-serif text-4xl font-bold text-accent/70 transition group-hover:text-accent">{s.num}</span>
+            <div>
+              <h3 class="font-serif text-xl font-semibold text-ink">{s.titre}</h3>
+              <p class="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{s.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <a href="/domaines" class="nav-link reveal mt-10 inline-block text-sm font-semibold text-accent">
+        Voir tous nos domaines d'intervention →
+      </a>
+    </div>
+  </section>
+
+  <VideoBanner
+    eyebrow="Le cabinet"
+    title="Un accompagnement à taille humaine"
+    text="Derrière chaque dossier, une équipe qui prend le temps de comprendre votre activité avant de vous conseiller."
+    ctaLabel="Rencontrer le cabinet"
+    ctaHref="/a-propos"
+    pauseLabel="Mettre la vidéo en pause"
+    playLabel="Lancer la vidéo"
+  />
+
+  <section id="histoire" class="mx-auto max-w-4xl px-6 py-24">
+    <h2 class="reveal font-serif text-3xl font-bold tracking-tight text-ink">Notre histoire</h2>
+    <p class="reveal mt-3 max-w-xl text-ink-muted">Un cabinet construit pas à pas, dossier après dossier.</p>
+
+    <div class="relative mt-14 space-y-10 border-l border-ink/15 pl-8">
+      {histoire.map((h) => (
+        <div class="reveal relative">
+          <span class="absolute -left-9.25 top-1 h-2.5 w-2.5 rounded-full bg-accent"></span>
+          <p class="font-serif text-2xl font-bold text-accent/80">{h.annee}</p>
+          <h3 class="mt-1 text-lg font-semibold text-ink">{h.titre}</h3>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{h.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="approche" class="mx-auto max-w-6xl px-6 py-24">
+    <div class="grid items-center gap-12 md:grid-cols-2">
+      <div class="reveal">
+        <h2 class="font-serif text-3xl font-bold tracking-tight text-ink">Une approche préventive</h2>
+        <p class="mt-6 text-ink-muted">Le meilleur litige est celui qu'on évite. Nous intervenons en amont pour identifier les risques et sécuriser vos pratiques, avec un langage clair et sans jargon inutile.</p>
+        <p class="mt-4 text-ink-muted">Chaque dossier est traité avec rigueur et transparence, honoraires annoncés dès le départ.</p>
+        <a href="/a-propos" class="nav-link mt-6 inline-block text-sm font-semibold text-accent">
+          En savoir plus sur le cabinet →
+        </a>
+      </div>
+      <div class="reveal-3d tilt paper-card corner-frame rounded p-10">
+        <p class="tilt-layer font-serif text-4xl font-bold text-accent" data-countup="10">0+</p>
+        <p class="tilt-layer mt-1 text-sm text-ink-muted">années d'expérience</p>
+        <p class="tilt-layer mt-8 font-serif text-4xl font-bold text-accent" data-countup="200">0+</p>
+        <p class="tilt-layer mt-1 text-sm text-ink-muted">clients accompagnés</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="avis" class="border-y border-ink/10 bg-paper-dim/50 py-24">
+    <div class="mx-auto max-w-6xl px-6">
+      <h2 class="reveal font-serif text-3xl font-bold tracking-tight text-ink">Ce qu'en disent nos clients</h2>
+      <p class="reveal mt-3 max-w-xl text-ink-muted">Quelques retours de dirigeants et créateurs accompagnés par le cabinet.</p>
+
+      <div class="mt-12 grid gap-6 md:grid-cols-3">
+        {avis.map((a) => (
+          <div class="reveal-3d tilt paper-card rounded p-8">
+            <span class="tilt-layer font-serif text-5xl font-bold leading-none text-accent/40">“</span>
+            <p class="tilt-layer mt-2 text-sm italic leading-relaxed text-ink">{a.texte}</p>
+            <div class="tilt-layer mt-6 flex items-center gap-3 border-t border-ink/10 pt-4">
+              <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-accent/10 font-serif text-sm font-semibold text-accent">
+                {a.nom.split(" ").map((n) => n[0]).join("")}
+              </span>
+              <div>
+                <p class="text-sm font-semibold text-ink">{a.nom}</p>
+                <p class="text-xs text-ink-muted">{a.role}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="py-24">
+    <div class="reveal mx-auto max-w-xl px-6 text-center">
+      <h2 class="font-serif text-3xl font-bold tracking-tight text-ink">Parlons de votre projet</h2>
+      <p class="mt-3 text-ink-muted">Un premier échange pour comprendre vos besoins, sans engagement.</p>
+      <a href="/contact" class="magnetic mt-8 inline-block rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">Nous contacter</a>
+    </div>
+  </section>
 </Layout>

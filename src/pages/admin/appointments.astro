@@ -1,0 +1,107 @@
+---
+// /admin/appointments — a read-only month calendar (server-rendered, no JS
+// needed to browse months: prev/next are plain links with a ?month= query
+// param) plus a list of that month's bookings with confirm/cancel actions.
+export const prerender = false;
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { appointmentsRepo, type Appointment } from "../../lib/db";
+
+const monthParam = Astro.url.searchParams.get("month");
+const now = new Date();
+const [year, month] =
+  monthParam && /^\d{4}-\d{2}$/.test(monthParam)
+    ? monthParam.split("-").map(Number)
+    : [now.getFullYear(), now.getMonth() + 1];
+
+const ym = `${year}-${String(month).padStart(2, "0")}`;
+const appts = appointmentsRepo.forMonth(ym);
+const apptsByDate = new Map<string, Appointment[]>();
+for (const a of appts) {
+  if (!apptsByDate.has(a.date)) apptsByDate.set(a.date, []);
+  apptsByDate.get(a.date)!.push(a);
+}
+
+const firstOfMonth = new Date(year, month - 1, 1);
+const startOffset = (firstOfMonth.getDay() + 6) % 7;
+const daysInMonth = new Date(year, month, 0).getDate();
+
+const prevMonth = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
+const nextMonth = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+
+const monthNames = [
+  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
+];
+
+const statusLabels: Record<Appointment["status"], string> = {
+  pending: "En attente",
+  confirmed: "Confirmé",
+  cancelled: "Annulé",
+};
+---
+
+<AdminLayout title="Rendez-vous" active="appointments">
+  <h1 class="font-serif text-3xl font-bold text-ink">Rendez-vous</h1>
+  <p class="mt-2 text-ink-muted">Calendrier et gestion des demandes de rendez-vous.</p>
+
+  <div class="mt-8 flex items-center justify-between">
+    <a href={`/admin/appointments?month=${prevMonth}`} class="rounded border border-ink/15 px-3 py-1.5 text-sm text-ink hover:border-accent/50 hover:text-accent">← Précédent</a>
+    <p class="font-serif text-lg font-semibold text-ink">{monthNames[month - 1]} {year}</p>
+    <a href={`/admin/appointments?month=${nextMonth}`} class="rounded border border-ink/15 px-3 py-1.5 text-sm text-ink hover:border-accent/50 hover:text-accent">Suivant →</a>
+  </div>
+
+  <div class="mt-4 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase text-ink-muted">
+    <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+  </div>
+  <div class="mt-2 grid grid-cols-7 gap-1">
+    {Array.from({ length: startOffset }).map(() => <div />)}
+    {Array.from({ length: daysInMonth }).map((_, i) => {
+      const day = i + 1;
+      const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const dayAppts = apptsByDate.get(iso) ?? [];
+      return (
+        <div class="paper-card min-h-16 rounded p-1.5 text-left">
+          <p class="text-xs text-ink-muted">{day}</p>
+          {dayAppts.length > 0 && (
+            <p class="mt-1 inline-block rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-paper">{dayAppts.length}</p>
+          )}
+        </div>
+      );
+    })}
+  </div>
+
+  <h2 class="mt-12 font-serif text-xl font-semibold text-ink">Rendez-vous du mois</h2>
+  <div class="mt-4 space-y-3">
+    {appts.length === 0 && <p class="text-ink-muted">Aucun rendez-vous ce mois-ci.</p>}
+    {appts.map((a) => (
+      <div class="paper-card flex flex-wrap items-center justify-between gap-3 rounded p-4" data-appt-id={a.id}>
+        <div>
+          <p class="font-semibold text-ink">{a.date} à {a.time} — {a.name}</p>
+          <p class="text-sm text-ink-muted">{a.email}{a.subject ? ` · ${a.subject}` : ""}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class={`rounded px-2 py-1 text-xs font-semibold uppercase ${
+            a.status === "confirmed" ? "bg-emerald-700 text-paper" : a.status === "cancelled" ? "bg-ink/20 text-ink-muted" : "bg-accent text-paper"
+          }`}>
+            {statusLabels[a.status]}
+          </span>
+          {a.status !== "confirmed" && <button class="status-btn text-sm font-semibold text-accent hover:underline" data-id={a.id} data-status="confirmed">Confirmer</button>}
+          {a.status !== "cancelled" && <button class="status-btn text-sm font-semibold text-ink-muted hover:text-accent hover:underline" data-id={a.id} data-status="cancelled">Annuler</button>}
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>(".status-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await fetch(`/api/admin/appointments/${btn.dataset.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: btn.dataset.status }),
+        });
+        window.location.reload();
+      });
+    });
+  </script>
+</AdminLayout>

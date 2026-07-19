@@ -1,0 +1,27 @@
+---
+/**
+ * Infinite-scrolling text ribbon (homepage only). `items` is duplicated once
+ * so the CSS animation (`.marquee-track`, global.css) can translate exactly
+ * -50% and loop seamlessly back to an identical starting frame. Marked
+ * `aria-hidden` since it's a purely decorative restatement of content
+ * already present elsewhere on the page (the practice-area list); the
+ * animation itself is disabled under `prefers-reduced-motion`.
+ */
+interface Props {
+  items: string[];
+}
+
+const { items } = Astro.props;
+const loop = [...items, ...items];
+---
+
+<div class="marquee overflow-hidden bg-accent py-3" aria-hidden="true">
+  <div class="marquee-track flex w-max items-center">
+    {loop.map((item) => (
+      <span class="mx-6 inline-flex items-center gap-6 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.2em] text-paper">
+        {item}
+        <span class="text-paper/60">◆</span>
+      </span>
+    ))}
+  </div>
+</div>

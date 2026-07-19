@@ -1,0 +1,154 @@
+---
+// English version of /tarifs — see src/pages/tarifs.astro. Same product ids
+// from lib/products.ts, so a cart started in one language stays valid if the
+// shopper switches languages mid-visit.
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import { ICONS } from "../../lib/icons";
+import { getProduct, formatPrice } from "../../lib/products";
+
+const consultation = getProduct("consultation-initiale")!;
+const rgpd = getProduct("conformite-rgpd")!;
+const alaCarte = [getProduct("cgu-cgv")!, getProduct("mentions-legales")!, getProduct("audit-propriete")!];
+---
+
+<Layout
+  locale="en"
+  title="Pricing — Cabinet Dupont"
+  description="Initial consultation, GDPR compliance package, ongoing support: discover the firm's indicative pricing."
+>
+  <section class="mx-auto max-w-6xl px-6 py-24">
+    <PageHeader
+      icon={ICONS.tarifs}
+      eyebrow="Indicative pricing"
+      description="Clear fees, announced before any engagement. The packages below can be paid directly online."
+    >
+      Transparent pricing
+    </PageHeader>
+
+    <div class="mt-16 grid gap-8 md:grid-cols-3">
+      <div class="reveal-3d tilt paper-card rounded p-8">
+        <h2 class="tilt-layer font-serif text-xl font-semibold text-ink">{consultation.name.en}</h2>
+        <p class="tilt-layer mt-4">
+          <span class="text-xs uppercase tracking-wide text-ink-muted">per session</span>
+          <span class="block font-serif text-4xl font-bold text-accent">{formatPrice(consultation.priceCents, "en")}</span>
+        </p>
+        <p class="tilt-layer mt-4 text-sm text-ink-muted">{consultation.description.en}</p>
+        <ul class="tilt-layer mt-6 space-y-2 border-t border-ink/10 pt-6">
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>1-hour situation review</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>Written recommendations within 48h</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>No commitment</li>
+        </ul>
+        <button type="button" data-add-to-cart={consultation.id} class="tilt-layer magnetic mt-8 block w-full rounded bg-accent px-6 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">
+          Add to cart
+        </button>
+        <a href="/en/rendez-vous" class="tilt-layer mt-3 block text-center text-sm font-semibold text-ink-muted hover:text-accent">
+          or book a consultation
+        </a>
+      </div>
+
+      <div class="reveal-3d tilt paper-card corner-frame rounded p-8 md:-translate-y-3 md:scale-[1.03] border-2 border-accent/40">
+        <p class="tilt-layer -mt-2 mb-4 inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold uppercase tracking-wide text-paper">
+          Most popular
+        </p>
+        <h2 class="tilt-layer font-serif text-xl font-semibold text-ink">{rgpd.name.en}</h2>
+        <p class="tilt-layer mt-4">
+          <span class="text-xs uppercase tracking-wide text-ink-muted">starting at</span>
+          <span class="block font-serif text-4xl font-bold text-accent">{formatPrice(rgpd.priceCents, "en")}</span>
+        </p>
+        <p class="tilt-layer mt-4 text-sm text-ink-muted">{rgpd.description.en}</p>
+        <ul class="tilt-layer mt-6 space-y-2 border-t border-ink/10 pt-6">
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>Full processing audit</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>Records and privacy policy</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>3 months of support included</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>CNIL response templates</li>
+        </ul>
+        <button type="button" data-add-to-cart={rgpd.id} class="tilt-layer magnetic mt-8 block w-full rounded bg-accent px-6 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">
+          Add to cart
+        </button>
+        <a href="/en/rendez-vous" class="tilt-layer mt-3 block text-center text-sm font-semibold text-ink-muted hover:text-accent">
+          or book a consultation
+        </a>
+      </div>
+
+      <div class="reveal-3d tilt paper-card rounded p-8">
+        <h2 class="tilt-layer font-serif text-xl font-semibold text-ink">Ongoing Support</h2>
+        <p class="tilt-layer mt-4">
+          <span class="text-xs uppercase tracking-wide text-ink-muted">per month</span>
+          <span class="block font-serif text-4xl font-bold text-accent">€490</span>
+        </p>
+        <p class="tilt-layer mt-4 text-sm text-ink-muted">Continuous legal advice, designed for growing companies.</p>
+        <ul class="tilt-layer mt-6 space-y-2 border-t border-ink/10 pt-6">
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>Unlimited contract review</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>Priority access within 24h</li>
+          <li class="flex gap-2 text-sm text-ink-muted"><span class="mt-1 h-1 w-4 flex-none bg-accent/60"></span>Personalized legal watch</li>
+        </ul>
+        <p class="tilt-layer mt-6 text-xs text-ink-muted">Monthly subscription: set up during an initial conversation, not available for direct purchase.</p>
+        <a href="/en/rendez-vous" class="tilt-layer magnetic mt-3 block rounded border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
+          Book a consultation
+        </a>
+      </div>
+    </div>
+
+    <div class="ornament my-16">
+      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5" /></svg>
+    </div>
+
+    <h2 class="reveal font-serif text-2xl font-bold tracking-tight text-ink">À la carte services</h2>
+    <p class="reveal mt-3 max-w-xl text-ink-muted">One-off services, billed as a flat fee and payable online.</p>
+
+    <div class="mt-10 grid gap-6 md:grid-cols-3">
+      {alaCarte.map((p) => (
+        <div class="reveal-3d tilt paper-card rounded p-6">
+          <h3 class="tilt-layer font-serif text-lg font-semibold text-ink">{p.name.en}</h3>
+          <p class="tilt-layer mt-2 text-sm text-ink-muted">{p.description.en}</p>
+          <p class="tilt-layer mt-4 font-serif text-2xl font-bold text-accent">{formatPrice(p.priceCents, "en")}</p>
+          <button type="button" data-add-to-cart={p.id} class="tilt-layer magnetic mt-4 block w-full rounded border border-ink/20 px-4 py-2.5 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
+            Add to cart
+          </button>
+        </div>
+      ))}
+    </div>
+
+    <div class="reveal mx-auto mt-20 max-w-2xl text-center">
+      <h2 class="font-serif text-2xl font-bold tracking-tight text-ink">Need something custom?</h2>
+      <p class="mt-3 text-ink-muted">Litigation, complex transactions, high-stakes cases: these situations are quoted individually, after an initial conversation.</p>
+      <a href="/en/contact" class="magnetic mt-6 inline-block rounded border border-ink/20 px-6 py-3 text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
+        Request a quote
+      </a>
+    </div>
+
+    <p class="reveal mt-16 text-center text-xs text-ink-muted">
+      Indicative pricing, excluding tax, for illustration purposes on this demo site. Online payment is processed by Stripe (test mode).
+    </p>
+  </section>
+
+  <p id="add-to-cart-status" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper shadow-lg"></p>
+
+  <script>
+    import { addToCart } from "../../scripts/cart";
+
+    function setup() {
+      document.querySelectorAll<HTMLButtonElement>("[data-add-to-cart]").forEach((btn) => {
+        if (btn.dataset.bound === "true") return;
+        btn.dataset.bound = "true";
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.addToCart;
+          if (!id) return;
+          addToCart(id, 1);
+          const status = document.querySelector<HTMLElement>("#add-to-cart-status");
+          if (status) {
+            status.textContent = "Added to cart ✓";
+            status.classList.remove("hidden");
+            window.clearTimeout(Number(status.dataset.timeoutId));
+            const timeoutId = window.setTimeout(() => status.classList.add("hidden"), 2200);
+            status.dataset.timeoutId = String(timeoutId);
+          }
+        });
+      });
+    }
+
+    setup();
+    document.addEventListener("astro:page-load", setup);
+  </script>
+</Layout>

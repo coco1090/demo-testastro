@@ -1,0 +1,46 @@
+---
+// English version of /confidentialite — see src/pages/confidentialite.astro.
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import { ICONS } from "../../lib/icons";
+---
+
+<Layout locale="en" title="Privacy policy — Cabinet Dupont" description="Privacy policy and personal data protection at Cabinet Dupont.">
+  <section class="mx-auto max-w-3xl px-6 py-24">
+    <PageHeader icon={ICONS.privacy} eyebrow="Privacy" description="Last updated: July 2026">
+      Privacy policy
+    </PageHeader>
+
+    <div class="reveal mt-10 max-w-none space-y-8 text-ink-muted">
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Data collected</h2>
+        <p class="mt-3">When you use the contact form, we collect your name, email address, subject and message content. This information is used exclusively to respond to your request.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Legal basis and purpose</h2>
+        <p class="mt-3">Processing is based on your consent, expressed by voluntarily submitting the form, and serves the sole purpose of handling your contact request.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Retention period</h2>
+        <p class="mt-3">Data submitted via the form is kept for as long as necessary to process your request, then deleted or archived in accordance with applicable legal obligations.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Recipients</h2>
+        <p class="mt-3">Data is not shared with any third party, except the technical provider used to send emails (Resend), acting as a data processor.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Your rights</h2>
+        <p class="mt-3">Under GDPR, you have the right to access, rectify, erase and object regarding your personal data. You may exercise these rights by writing to contact@cabinet-dupont.example.com.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Cookies</h2>
+        <p class="mt-3">This site does not use any analytics or advertising cookies. No third-party trackers are placed on your browser.</p>
+      </div>
+    </div>
+  </section>
+</Layout>

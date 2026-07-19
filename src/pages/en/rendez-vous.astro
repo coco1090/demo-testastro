@@ -1,0 +1,246 @@
+---
+// English version of /rendez-vous — see src/pages/rendez-vous.astro. Posts to
+// the same /api/appointments endpoint; server-side error strings from
+// lib/scheduling.ts validation currently stay in French (a known i18n gap,
+// noted in the README).
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import { ICONS } from "../../lib/icons";
+---
+
+<Layout locale="en" title="Book a consultation — Cabinet Dupont" description="Book a slot for a first conversation with Cabinet Dupont.">
+  <section class="mx-auto max-w-4xl px-6 py-24">
+    <div class="mb-10">
+      <PageHeader
+        icon={ICONS.rendezVous}
+        eyebrow="Appointment"
+        description="Select a date and time, Monday to Friday, 9am–6pm."
+        center
+      >
+        Choose a time slot
+      </PageHeader>
+    </div>
+
+    <div class="reveal paper-card corner-frame grid gap-8 rounded p-6 sm:p-10 md:grid-cols-[1fr_1fr]">
+      <div>
+        <div class="flex items-center justify-between">
+          <button id="cal-prev" type="button" aria-label="Previous month" class="rounded border border-ink/15 px-3 py-1.5 text-ink hover:border-accent/50 hover:text-accent">‹</button>
+          <p id="cal-label" class="font-serif text-lg font-semibold text-ink" aria-live="polite"></p>
+          <button id="cal-next" type="button" aria-label="Next month" class="rounded border border-ink/15 px-3 py-1.5 text-ink hover:border-accent/50 hover:text-accent">›</button>
+        </div>
+        <div class="mt-4 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase text-ink-muted">
+          <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+        </div>
+        <div id="cal-grid" class="mt-2 grid grid-cols-7 gap-1"></div>
+      </div>
+
+      <div>
+        <p class="text-sm font-semibold text-ink">Available time slots</p>
+        <div id="slots" class="mt-4 grid grid-cols-2 gap-2">
+          <p class="col-span-2 text-sm text-ink-muted">Select a date first.</p>
+        </div>
+
+        <form id="booking-form" class="mt-8 hidden space-y-4" novalidate>
+          <input type="hidden" id="selected-date" name="date" />
+          <input type="hidden" id="selected-time" name="time" />
+          <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+            Name
+            <input type="text" id="name" name="name" required maxlength="100" autocomplete="name" class="rounded border border-ink/20 bg-paper px-4 py-2.5 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+          </label>
+          <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+            Email
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" class="rounded border border-ink/20 bg-paper px-4 py-2.5 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+          </label>
+          <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+            Subject (optional)
+            <input type="text" id="subject" name="subject" maxlength="150" class="rounded border border-ink/20 bg-paper px-4 py-2.5 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10" />
+          </label>
+          <div class="h-0 w-0 overflow-hidden opacity-0" aria-hidden="true">
+            <label for="website">Leave this field empty</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <button type="submit" class="magnetic w-full rounded bg-accent px-6 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim disabled:cursor-not-allowed disabled:opacity-60">
+            <span data-label>Confirm appointment</span>
+          </button>
+        </form>
+        <p id="booking-status" role="status" aria-live="polite" class="mt-4 text-sm"></p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function pad(n: number) {
+      return String(n).padStart(2, "0");
+    }
+    function toISODate(d: Date) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function setup() {
+      const grid = document.querySelector<HTMLElement>("#cal-grid");
+      const label = document.querySelector<HTMLElement>("#cal-label");
+      const prevBtn = document.querySelector<HTMLButtonElement>("#cal-prev");
+      const nextBtn = document.querySelector<HTMLButtonElement>("#cal-next");
+      const slotsEl = document.querySelector<HTMLElement>("#slots");
+      const form = document.querySelector<HTMLFormElement>("#booking-form");
+      if (!grid || !label || !prevBtn || !nextBtn || !slotsEl || !form) return;
+      if (grid.dataset.bound === "true") return;
+      grid.dataset.bound = "true";
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth();
+      let selectedDate: string | null = null;
+
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+      ];
+
+      function renderCalendar() {
+        if (!grid || !label) return;
+        label.textContent = `${monthNames[viewMonth]} ${viewYear}`;
+        grid.innerHTML = "";
+
+        const firstOfMonth = new Date(viewYear, viewMonth, 1);
+        const startOffset = (firstOfMonth.getDay() + 6) % 7;
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        for (let i = 0; i < startOffset; i++) {
+          grid.appendChild(document.createElement("div"));
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(viewYear, viewMonth, day);
+          const iso = toISODate(date);
+          const dow = date.getDay();
+          const isPast = date < today;
+          const isWeekend = dow === 0 || dow === 6;
+          const disabled = isPast || isWeekend;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = String(day);
+          btn.setAttribute("aria-label", iso);
+          btn.className = disabled
+            ? "rounded py-2 text-sm text-ink-muted/40 cursor-not-allowed"
+            : `rounded py-2 text-sm transition hover:bg-accent/10 hover:text-accent ${
+                selectedDate === iso ? "bg-accent text-paper hover:bg-accent hover:text-paper" : "text-ink"
+              }`;
+          if (disabled) {
+            btn.disabled = true;
+          } else {
+            btn.addEventListener("click", () => {
+              selectedDate = iso;
+              renderCalendar();
+              void loadSlots(iso);
+            });
+          }
+          grid.appendChild(btn);
+        }
+      }
+
+      async function loadSlots(date: string) {
+        if (!slotsEl) return;
+        slotsEl.innerHTML = '<p class="col-span-2 text-sm text-ink-muted">Loading…</p>';
+        form?.classList.add("hidden");
+
+        try {
+          const res = await fetch(`/api/appointments/availability?date=${date}`);
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            slotsEl.innerHTML = '<p class="col-span-2 text-sm text-accent">Could not load time slots.</p>';
+            return;
+          }
+
+          slotsEl.innerHTML = "";
+          for (const slot of data.slots as string[]) {
+            const available = (data.available as string[]).includes(slot);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = slot;
+            btn.disabled = !available;
+            btn.className = available
+              ? "rounded border border-ink/20 py-2 text-sm text-ink transition hover:border-accent hover:text-accent"
+              : "rounded border border-ink/10 py-2 text-sm text-ink-muted/40 line-through cursor-not-allowed";
+            if (available) {
+              btn.addEventListener("click", () => {
+                slotsEl?.querySelectorAll("button").forEach((b) => b.classList.remove("bg-accent", "text-paper"));
+                btn.classList.add("bg-accent", "text-paper");
+                const dateInput = document.querySelector<HTMLInputElement>("#selected-date");
+                const timeInput = document.querySelector<HTMLInputElement>("#selected-time");
+                if (dateInput) dateInput.value = date;
+                if (timeInput) timeInput.value = slot;
+                form?.classList.remove("hidden");
+              });
+            }
+            slotsEl.appendChild(btn);
+          }
+        } catch {
+          slotsEl.innerHTML = '<p class="col-span-2 text-sm text-accent">Network error, please try again.</p>';
+        }
+      }
+
+      prevBtn.addEventListener("click", () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear -= 1;
+        }
+        renderCalendar();
+      });
+      nextBtn.addEventListener("click", () => {
+        viewMonth += 1;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear += 1;
+        }
+        renderCalendar();
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+        const btnLabel = button?.querySelector<HTMLSpanElement>("[data-label]");
+        const status = document.querySelector<HTMLParagraphElement>("#booking-status");
+        if (!button || !btnLabel || !status) return;
+
+        const data = Object.fromEntries(new FormData(form).entries());
+        button.disabled = true;
+        btnLabel.textContent = "Sending…";
+        status.textContent = "";
+
+        try {
+          const res = await fetch("/api/appointments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          const result = await res.json();
+          if (res.ok && result.ok) {
+            status.textContent = "Appointment confirmed! You will receive a confirmation email.";
+            status.className = "text-sm text-emerald-700";
+            form.reset();
+            form.classList.add("hidden");
+            if (selectedDate) void loadSlots(selectedDate);
+          } else {
+            status.textContent = result.error ?? "Something went wrong.";
+            status.className = "text-sm text-accent";
+          }
+        } catch {
+          status.textContent = "Could not reach the server.";
+          status.className = "text-sm text-accent";
+        } finally {
+          button.disabled = false;
+          btnLabel.textContent = "Confirm appointment";
+        }
+      });
+
+      renderCalendar();
+    }
+
+    setup();
+    document.addEventListener("astro:page-load", setup);
+  </script>
+</Layout>

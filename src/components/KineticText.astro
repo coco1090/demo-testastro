@@ -1,0 +1,24 @@
+---
+/**
+ * Splits `text` into one <span class="word"> per word, each carrying a
+ * `--i` CSS custom property so global.css's `.kinetic .word` rule can stagger
+ * their fade/slide-in transition-delay by index. The reveal itself (adding
+ * `.is-visible` when scrolled into view) is handled by Layout.astro's
+ * shared IntersectionObserver, which targets `.kinetic` alongside `.reveal`.
+ */
+interface Props {
+  text: string;
+  class?: string;
+}
+
+const { text, class: className = "" } = Astro.props;
+const words = text.split(" ");
+---
+
+<span class={`kinetic ${className}`}>
+  {words.map((word, i) => (
+    <>
+      <span class="word" style={`--i:${i}`}>{word}</span>{i < words.length - 1 ? " " : ""}
+    </>
+  ))}
+</span>

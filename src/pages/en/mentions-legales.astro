@@ -1,0 +1,46 @@
+---
+// English version of /mentions-legales — see src/pages/mentions-legales.astro.
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import { ICONS } from "../../lib/icons";
+---
+
+<Layout locale="en" title="Legal notice — Cabinet Dupont" description="Legal notice for the Cabinet Dupont website.">
+  <section class="mx-auto max-w-3xl px-6 py-24">
+    <PageHeader icon={ICONS.legal} eyebrow="Legal">Legal notice</PageHeader>
+
+    <div class="reveal mt-10 max-w-none space-y-8 text-ink-muted">
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Site publisher</h2>
+        <p class="mt-3">
+          Cabinet Dupont — Attorney at the Paris Bar<br />
+          12 rue de la Paix, 75002 Paris, France<br />
+          Phone: +33 1 23 45 67 89<br />
+          Email: contact@cabinet-dupont.example.com<br />
+          VAT number: FR00 000000000
+        </p>
+        <p class="mt-3 text-sm text-ink-muted">Demo site — fictitious contact details.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Publication director</h2>
+        <p class="mt-3">The publication director is the legal representative of Cabinet Dupont.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Hosting</h2>
+        <p class="mt-3">This site is hosted by a provider to be determined at production launch. The hosting provider's details will be listed here (company name, address, contact).</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Intellectual property</h2>
+        <p class="mt-3">All content on this site (text, images, logos) is protected by intellectual property law. Any reproduction, even partial, requires prior authorization.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Personal data</h2>
+        <p class="mt-3">The processing of personal data collected via this site is described in our <a href="/en/confidentialite" class="text-accent underline hover:text-accent-dim">privacy policy</a>.</p>
+      </div>
+    </div>
+  </section>
+</Layout>

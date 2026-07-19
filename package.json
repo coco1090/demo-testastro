@@ -9,9 +9,16 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.1.1"
+    "@astrojs/node": "^11.0.2",
+    "@tailwindcss/vite": "^4.3.3",
+    "astro": "^7.1.1",
+    "better-sqlite3": "^12.11.1",
+    "stripe": "^22.3.2",
+    "tailwindcss": "^4.3.3",
+    "three": "^0.185.1"
   }
 }

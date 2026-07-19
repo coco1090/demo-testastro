@@ -1,0 +1,198 @@
+---
+// English homepage (/en). See src/pages/index.astro for the French version
+// and general notes — this file mirrors its structure exactly, with English
+// copy and `locale="en"` passed to <Layout> so links/hreflang/lang all follow.
+import Layout from "../../layouts/Layout.astro";
+import KineticText from "../../components/KineticText.astro";
+import VideoBanner from "../../components/VideoBanner.astro";
+import Marquee from "../../components/Marquee.astro";
+import { getContent } from "../../lib/content";
+
+const content = getContent("en");
+
+const marqueeItems = [
+  "GDPR Compliance",
+  "Contracts & Terms",
+  "Intellectual Property",
+  "Cybersecurity",
+  "E-commerce",
+  "Artificial Intelligence",
+];
+
+const services = [
+  { num: "01", titre: "GDPR compliance", desc: "Audit, compliance and ongoing support to protect your clients' data." },
+  { num: "02", titre: "Contracts & Terms of Service", desc: "Drafting and securing your contracts, terms and conditions." },
+  { num: "03", titre: "Intellectual property", desc: "Protecting your trademarks, software and creations against infringement." },
+];
+
+const history = [
+  { year: "2015", title: "The firm is founded", desc: "Maître Dupont founds the firm after several years at a boutique intellectual property practice." },
+  { year: "2018", title: "First major GDPR case", desc: "Support for a French scale-up on its compliance program, months after the EU regulation came into force." },
+  { year: "2021", title: "Cybersecurity practice launched", desc: "The firm extends its expertise to crisis management and digital security incidents." },
+  { year: "2024", title: "200th client milestone", desc: "Businesses, creators and independents: the firm crosses the 200-case mark." },
+];
+
+const testimonials = [
+  { name: "Claire Fontaine", role: "Founder, Atelier Numérique", text: "Clear, responsive support on our GDPR compliance. We finally have a precise view of our obligations, without unnecessary jargon." },
+  { name: "Julien Meyer", role: "CEO, Nova Studio", text: "The firm secured our SaaS contracts without ever slowing down our commercial growth. A real partner, not just a service provider." },
+  { name: "Sarah Nguyen", role: "Co-founder, Kaïros Tech", text: "Clear explanations on intellectual property, a subject we barely understood. We finally feel protected." },
+];
+---
+
+<Layout locale="en" title="Cabinet Dupont — Digital law attorney" description="Attorney specialized in digital law, GDPR and intellectual property.">
+  <section class="relative mx-auto grid max-w-6xl gap-16 px-6 py-24 md:grid-cols-[1.1fr_0.9fr] md:items-center md:py-32">
+    <div>
+      <p class="reveal mb-4 text-sm font-semibold uppercase tracking-widest text-accent">Digital law &amp; intellectual property</p>
+      <h1 class="max-w-xl font-serif text-4xl font-bold leading-tight tracking-tight text-ink md:text-6xl">
+        <KineticText text={content.hero_title} />
+      </h1>
+      <p class="reveal mt-6 max-w-xl text-lg text-ink-muted">{content.hero_subtitle}</p>
+      <div class="reveal mt-10 flex flex-col gap-4 sm:flex-row">
+        <a href="/en/rendez-vous" class="magnetic rounded bg-accent px-6 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">Book a consultation</a>
+        <a href="/en/domaines" class="magnetic rounded border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">Explore our practice areas</a>
+      </div>
+    </div>
+
+    <div class="reveal-3d relative hidden md:flex md:justify-center" style="perspective: 1200px;">
+      <div id="seal-3d-container" class="tilt relative flex h-64 w-64 items-center justify-center">
+        <svg id="seal-3d-fallback" class="tilt-layer h-64 w-64 text-ink" viewBox="0 0 200 200">
+          <g transform="translate(46,46) scale(4.5)" class="text-accent">
+            <path d="M12 3v18M5 7l-3 6a4 4 0 0 0 8 0l-3-6M19 7l-3 6a4 4 0 0 0 8 0l-3-6M3 7h18M8 3h8" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </svg>
+        <canvas id="seal-3d-canvas" class="tilt-layer absolute inset-0 hidden h-64 w-64" aria-hidden="true"></canvas>
+      </div>
+      <div class="tilt-layer paper-card absolute -bottom-4 left-1/2 -translate-x-1/2 rounded px-5 py-3 text-center">
+        <p class="font-serif text-xl font-bold text-accent" data-countup="10">0+</p>
+        <p class="text-xs uppercase tracking-wide text-ink-muted">years · <span data-countup="200">0+</span> clients</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Loaded lazily on idle: keeps the heavy three.js bundle off the critical
+    // rendering path so it never blocks first paint / time-to-interactive.
+    let dispose: (() => void) | undefined;
+
+    function boot() {
+      const run = () => {
+        import("../../scripts/seal3d").then(({ initSeal3D, disposeSeal3D }) => {
+          initSeal3D();
+          dispose = disposeSeal3D;
+        });
+      };
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        setTimeout(run, 200);
+      }
+    }
+
+    boot();
+    document.addEventListener("astro:page-load", boot);
+    document.addEventListener("astro:before-swap", () => dispose?.());
+  </script>
+
+  <Marquee items={marqueeItems} />
+
+  <section id="domaines" class="border-y border-ink/10 bg-paper-dim/50 py-24">
+    <div class="mx-auto max-w-4xl px-6">
+      <h2 class="reveal font-serif text-3xl font-bold tracking-tight text-ink">Practice areas</h2>
+      <p class="reveal mt-3 max-w-xl text-ink-muted">Focused expertise on digital legal challenges.</p>
+
+      <div class="mt-14 divide-y divide-ink/10 border-t border-ink/10">
+        {services.map((s) => (
+          <div class="reveal group grid gap-2 py-8 transition sm:grid-cols-[auto_1fr] sm:gap-8">
+            <span class="font-serif text-4xl font-bold text-accent/70 transition group-hover:text-accent">{s.num}</span>
+            <div>
+              <h3 class="font-serif text-xl font-semibold text-ink">{s.titre}</h3>
+              <p class="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{s.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <a href="/en/domaines" class="nav-link reveal mt-10 inline-block text-sm font-semibold text-accent">
+        See all our practice areas →
+      </a>
+    </div>
+  </section>
+
+  <VideoBanner
+    eyebrow="The firm"
+    title="Human-sized support"
+    text="Behind every case, a team that takes the time to understand your business before advising you."
+    ctaLabel="Meet the firm"
+    ctaHref="/en/a-propos"
+    pauseLabel="Pause the video"
+    playLabel="Play the video"
+  />
+
+  <section id="histoire" class="mx-auto max-w-4xl px-6 py-24">
+    <h2 class="reveal font-serif text-3xl font-bold tracking-tight text-ink">Our story</h2>
+    <p class="reveal mt-3 max-w-xl text-ink-muted">A firm built step by step, case after case.</p>
+
+    <div class="relative mt-14 space-y-10 border-l border-ink/15 pl-8">
+      {history.map((h) => (
+        <div class="reveal relative">
+          <span class="absolute -left-9.25 top-1 h-2.5 w-2.5 rounded-full bg-accent"></span>
+          <p class="font-serif text-2xl font-bold text-accent/80">{h.year}</p>
+          <h3 class="mt-1 text-lg font-semibold text-ink">{h.title}</h3>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{h.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="approche" class="mx-auto max-w-6xl px-6 py-24">
+    <div class="grid items-center gap-12 md:grid-cols-2">
+      <div class="reveal">
+        <h2 class="font-serif text-3xl font-bold tracking-tight text-ink">A preventive approach</h2>
+        <p class="mt-6 text-ink-muted">The best dispute is the one you avoid. We step in early to identify risks and secure your practices, in plain language without unnecessary jargon.</p>
+        <p class="mt-4 text-ink-muted">Every case is handled with rigor and transparency, with fees announced upfront.</p>
+        <a href="/en/a-propos" class="nav-link mt-6 inline-block text-sm font-semibold text-accent">
+          Learn more about the firm →
+        </a>
+      </div>
+      <div class="reveal-3d tilt paper-card corner-frame rounded p-10">
+        <p class="tilt-layer font-serif text-4xl font-bold text-accent" data-countup="10">0+</p>
+        <p class="tilt-layer mt-1 text-sm text-ink-muted">years of experience</p>
+        <p class="tilt-layer mt-8 font-serif text-4xl font-bold text-accent" data-countup="200">0+</p>
+        <p class="tilt-layer mt-1 text-sm text-ink-muted">clients supported</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="avis" class="border-y border-ink/10 bg-paper-dim/50 py-24">
+    <div class="mx-auto max-w-6xl px-6">
+      <h2 class="reveal font-serif text-3xl font-bold tracking-tight text-ink">What our clients say</h2>
+      <p class="reveal mt-3 max-w-xl text-ink-muted">A few words from founders and leaders supported by the firm.</p>
+
+      <div class="mt-12 grid gap-6 md:grid-cols-3">
+        {testimonials.map((t) => (
+          <div class="reveal-3d tilt paper-card rounded p-8">
+            <span class="tilt-layer font-serif text-5xl font-bold leading-none text-accent/40">“</span>
+            <p class="tilt-layer mt-2 text-sm italic leading-relaxed text-ink">{t.text}</p>
+            <div class="tilt-layer mt-6 flex items-center gap-3 border-t border-ink/10 pt-4">
+              <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-accent/10 font-serif text-sm font-semibold text-accent">
+                {t.name.split(" ").map((n) => n[0]).join("")}
+              </span>
+              <div>
+                <p class="text-sm font-semibold text-ink">{t.name}</p>
+                <p class="text-xs text-ink-muted">{t.role}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="py-24">
+    <div class="reveal mx-auto max-w-xl px-6 text-center">
+      <h2 class="font-serif text-3xl font-bold tracking-tight text-ink">Let's talk about your project</h2>
+      <p class="mt-3 text-ink-muted">A first conversation to understand your needs, no strings attached.</p>
+      <a href="/en/contact" class="magnetic mt-8 inline-block rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">Contact us</a>
+    </div>
+  </section>
+</Layout>

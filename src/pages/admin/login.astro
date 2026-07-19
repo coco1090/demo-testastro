@@ -1,0 +1,88 @@
+---
+// /admin/login — the one admin page middleware.ts lets through unauthenticated.
+// Deliberately doesn't use AdminLayout (there's no sidebar to show before
+// login) or the public Layout (no marketing chrome needed here either) —
+// just its own minimal shell. `next` preserves where to return to after a
+// successful login (set by middleware.ts when it redirects an unauthenticated visit).
+import "../../styles/global.css";
+
+const nextParam = Astro.url.searchParams.get("next") ?? "/admin";
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Connexion admin — Cabinet Dupont</title>
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body class="flex min-h-screen items-center justify-center bg-paper px-6 text-ink antialiased">
+    <div class="w-full max-w-sm">
+      <p class="text-center font-serif text-lg font-bold text-ink">Cabinet <span class="text-accent">Dupont</span></p>
+      <h1 class="mt-2 text-center text-sm uppercase tracking-widest text-ink-muted">Espace admin</h1>
+
+      <form id="login-form" class="paper-card mt-8 space-y-4 rounded p-8" novalidate>
+        <input type="hidden" name="next" value={nextParam} />
+        <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+          Mot de passe
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            autocomplete="current-password"
+            class="rounded border border-ink/20 bg-paper px-4 py-3 text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10"
+          />
+        </label>
+        <button
+          type="submit"
+          class="w-full rounded bg-accent px-4 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span data-label>Se connecter</span>
+        </button>
+        <p id="login-status" role="status" aria-live="polite" class="text-sm text-accent"></p>
+      </form>
+    </div>
+
+    <script>
+      const form = document.querySelector<HTMLFormElement>("#login-form");
+      const status = document.querySelector<HTMLParagraphElement>("#login-status");
+      const button = form?.querySelector<HTMLButtonElement>("button[type=submit]");
+      const label = button?.querySelector<HTMLSpanElement>("[data-label]");
+
+      form?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!button || !label || !status) return;
+
+        const password = (document.querySelector<HTMLInputElement>("#password")?.value ?? "").trim();
+        const next = (form.querySelector<HTMLInputElement>("input[name=next]")?.value || "/admin");
+
+        button.disabled = true;
+        label.textContent = "Connexion…";
+        status.textContent = "";
+
+        try {
+          const res = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password }),
+          });
+          const result = await res.json();
+          if (res.ok && result.ok) {
+            window.location.href = next.startsWith("/admin") ? next : "/admin";
+          } else {
+            status.textContent = result.error ?? "Échec de la connexion.";
+            button.disabled = false;
+            label.textContent = "Se connecter";
+          }
+        } catch {
+          status.textContent = "Impossible de contacter le serveur.";
+          button.disabled = false;
+          label.textContent = "Se connecter";
+        }
+      });
+    </script>
+  </body>
+</html>

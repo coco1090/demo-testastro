@@ -1,23 +1,456 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+/**
+ * Shared shell for every public page (header, footer, <head> boilerplate,
+ * and the client-side scripts that drive the site's motion: scroll reveals,
+ * the 3D-tilt/magnetic hover effects, the header particle canvas, the
+ * mobile menu, dark mode and the cart badge). Admin pages use
+ * src/layouts/AdminLayout.astro instead — a deliberately separate, lighter
+ * shell with none of this marketing-site motion.
+ *
+ * `locale` picks the FR or EN copy (src/i18n/dict.ts) and prefixes internal
+ * links with `/en` when needed; every public page passes it explicitly
+ * except the French ones, which rely on the "fr" default.
+ */
+import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
+import { t, type Locale } from "../i18n/dict";
+import { getContent } from "../lib/content";
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+  locale?: Locale;
+}
+
+const {
+  title,
+  description = "Avocat spécialisé en droit du numérique, RGPD et propriété intellectuelle à Paris.",
+  noindex = false,
+  locale = "fr",
+} = Astro.props;
+
+const dict = t(locale);
+const content = getContent(locale);
+const prefix = locale === "en" ? "/en" : "";
+
+const altPath = (() => {
+  const path = Astro.url.pathname;
+  if (locale === "fr") {
+    return path === "/" ? "/en" : `/en${path}`;
+  }
+  const stripped = path.replace(/^\/en/, "");
+  return stripped === "" ? "/" : stripped;
+})();
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const frURL = new URL(locale === "fr" ? Astro.url.pathname : altPath, Astro.site);
+const enURL = new URL(locale === "en" ? Astro.url.pathname : altPath, Astro.site);
+
+// Structured data for search engines (schema.org Attorney type) — rendered
+// as inline JSON-LD below, nonce-tagged like the theme script since it's a
+// genuine inline <script> the CSP in src/middleware.ts must allow.
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Attorney",
+  name: "Cabinet Dupont",
+  description: "Avocat spécialisé en droit du numérique, RGPD et propriété intellectuelle.",
+  url: "https://cabinet-dupont.example.com",
+  telephone: "+33-1-23-45-67-89",
+  email: "contact@cabinet-dupont.example.com",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "12 rue de la Paix",
+    postalCode: "75002",
+    addressLocality: "Paris",
+    addressCountry: "FR",
+  },
+  areaServed: "FR",
+  priceRange: "€€",
+};
+
+const cspNonce = Astro.locals.cspNonce;
+
+const navLinks = [
+  { href: `${prefix}/domaines`, label: dict.nav.domaines },
+  { href: `${prefix}/a-propos`, label: dict.nav.aPropos },
+  { href: `${prefix}/tarifs`, label: dict.nav.tarifs },
+  { href: `${prefix}/contact`, label: dict.nav.contact },
+];
+
+// Le thème est lu depuis un cookie côté serveur (pas seulement localStorage) :
+// avec les transitions de page d'Astro, l'attribut data-theme posé uniquement
+// en JS client se faisait effacer à chaque navigation car il n'existait pas
+// dans le HTML généré par le serveur pour la page suivante. En le rendant ici,
+// chaque page arrive déjà avec le bon thème, sans dépendre du script client.
+const themeCookie = Astro.cookies.get("theme")?.value;
+const themeAttr = themeCookie === "dark" ? "dark" : themeCookie === "light" ? "light" : undefined;
+
+const themeInitScript = `
+(function () {
+  try {
+    if (document.documentElement.hasAttribute('data-theme')) return;
+    var theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    document.cookie = 'theme=' + theme + '; path=/; max-age=31536000; samesite=lax';
+  } catch (e) {}
+})();
+`;
+---
+
+<!doctype html>
+<html lang={locale} data-theme={themeAttr}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="generator" content={Astro.generator} />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" hreflang="fr" href={frURL} />
+    <link rel="alternate" hreflang="en" href={enURL} />
+    <link rel="alternate" hreflang="x-default" href={frURL} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:locale" content={locale === "fr" ? "fr_FR" : "en_US"} />
+    <meta property="og:site_name" content="Cabinet Dupont" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <script type="application/ld+json" nonce={cspNonce} set:html={JSON.stringify(organizationSchema)} />
+    <script nonce={cspNonce} set:html={themeInitScript} />
+
+    <ClientRouter />
+  </head>
+  <body class="relative bg-paper text-ink antialiased">
+    <div class="grain" aria-hidden="true"></div>
+    <div id="scroll-progress" aria-hidden="true"></div>
+
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-100 focus:rounded focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-paper">
+      {dict.skipToContent}
+    </a>
+
+    <header id="site-header" class="sticky top-0 z-50 border-b border-ink/10 bg-paper/90 backdrop-blur">
+      <canvas id="header-particles" class="pointer-events-none absolute inset-0 z-0" aria-hidden="true"></canvas>
+      <div class="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <a href={`${prefix}/`} class="font-serif text-lg font-bold tracking-tight text-ink">Cabinet <span class="text-accent">Dupont</span></a>
+        <nav class="hidden gap-8 text-sm font-medium text-ink/70 md:flex">
+          {navLinks.map((link) => (
+            <a href={link.href} class="nav-link transition-colors hover:text-accent">{link.label}</a>
+          ))}
+        </nav>
+        <div class="flex items-center gap-2">
+          <a href={altPath} class="hidden rounded border border-ink/15 px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-accent/50 hover:text-accent sm:inline-block">
+            {dict.otherLocaleLabel}
+          </a>
+          <a
+            href={`${prefix}/panier`}
+            id="cart-link"
+            class="relative inline-flex h-9 w-9 items-center justify-center rounded border border-ink/15 text-ink transition hover:border-accent/50 hover:text-accent"
+            aria-label={dict.cartLabel}
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.5l.5 2m0 0L6 15h12l2.25-9H4.25M6 15l-1.5 6h13.5M9 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
+            </svg>
+            <span id="cart-count" class="absolute -right-1.5 -top-1.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-paper">0</span>
+          </a>
+          <button
+            id="theme-toggle"
+            type="button"
+            class="inline-flex h-9 w-9 items-center justify-center rounded border border-ink/15 text-ink transition hover:border-accent/50 hover:text-accent"
+            aria-label={dict.toggleDarkMode}
+          >
+            <svg class="theme-icon-sun h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.36 6.36-1.41-1.41M7.05 7.05 5.64 5.64m12.72 0-1.41 1.41M7.05 16.95l-1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" /></svg>
+            <svg class="theme-icon-moon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" /></svg>
+          </button>
+          <a href={`${prefix}/rendez-vous`} class="magnetic hidden rounded bg-accent px-4 py-2 text-sm font-semibold text-paper transition hover:bg-accent-dim sm:inline-block">
+            {dict.ctaBooking}
+          </a>
+          <button
+            id="mobile-menu-button"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            class="inline-flex h-10 w-10 items-center justify-center rounded border border-ink/15 text-ink md:hidden"
+          >
+            <span class="sr-only">{dict.openMenu}</span>
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-menu" class="relative z-10 hidden border-t border-ink/10 bg-paper px-6 py-4 md:hidden">
+        <ul class="flex flex-col gap-1 text-base font-medium text-ink">
+          {navLinks.map((link) => (
+            <li><a href={link.href} class="block rounded px-3 py-3 hover:bg-ink/5 hover:text-accent">{link.label}</a></li>
+          ))}
+          <li><a href={altPath} class="block rounded px-3 py-3 hover:bg-ink/5 hover:text-accent">{dict.otherLocaleLabel}</a></li>
+          <li><a href={`${prefix}/panier`} class="block rounded px-3 py-3 hover:bg-ink/5 hover:text-accent">{dict.cartLabel}</a></li>
+          <li><a href={`${prefix}/rendez-vous`} class="mt-2 block rounded bg-accent px-3 py-3 text-center font-semibold text-paper">{dict.ctaBooking}</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="contenu">
+      <slot />
+    </main>
+
+    <footer class="border-t border-ink/10 bg-paper-dim/60 py-14">
+      <div class="mx-auto grid max-w-6xl gap-10 px-6 sm:grid-cols-2 md:grid-cols-4">
+        <div>
+          <p class="font-serif text-lg font-bold tracking-tight text-ink">Cabinet Dupont</p>
+          <p class="mt-3 text-sm text-ink-muted">{dict.footer.tagline}</p>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-ink">{dict.footer.navTitle}</p>
+          <ul class="mt-3 space-y-2 text-sm text-ink-muted">
+            <li><a href={`${prefix}/`} class="hover:text-accent">{dict.footer.accueil}</a></li>
+            <li><a href={`${prefix}/domaines`} class="hover:text-accent">{dict.footer.domaines}</a></li>
+            <li><a href={`${prefix}/a-propos`} class="hover:text-accent">{dict.footer.aPropos}</a></li>
+            <li><a href={`${prefix}/tarifs`} class="hover:text-accent">{dict.footer.tarifs}</a></li>
+            <li><a href={`${prefix}/contact`} class="hover:text-accent">{dict.footer.contact}</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-ink">{dict.footer.legalTitle}</p>
+          <ul class="mt-3 space-y-2 text-sm text-ink-muted">
+            <li><a href={`${prefix}/mentions-legales`} class="hover:text-accent">{dict.footer.mentions}</a></li>
+            <li><a href={`${prefix}/confidentialite`} class="hover:text-accent">{dict.footer.confidentialite}</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-ink">{dict.footer.contactTitle}</p>
+          <ul class="mt-3 space-y-2 text-sm text-ink-muted">
+            <li><a href={`mailto:${content.contact_email}`} class="hover:text-accent">{content.contact_email}</a></li>
+            <li><a href={`tel:${content.contact_phone.replace(/\s/g, "")}`} class="hover:text-accent">{content.contact_phone}</a></li>
+            <li>{content.contact_address}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mx-auto mt-10 max-w-6xl border-t border-ink/10 px-6 pt-6 text-sm text-ink-muted">
+        © {new Date().getFullYear()} Cabinet Dupont — {dict.footer.copyright}
+      </div>
+    </footer>
+
+    <script>
+      // Bundled as one external module (no inline script, so it's covered by
+      // `script-src 'self'` without needing a nonce). Every `init*` function
+      // below is re-run on both the first load and every Astro view
+      // transition (`astro:page-load`), and is written to be safe to call
+      // again: either it re-queries the current DOM fresh each time, or it
+      // guards itself with a `*Started`/`dataset.bound` flag so a listener
+      // meant to exist once (e.g. on `window`) is never attached twice.
+      import { initHeaderParticles, disposeHeaderParticles } from "../scripts/particles";
+      import { getCartCount, onCartChange } from "../scripts/cart";
+
+      let cartWatcherStarted = false;
+      function initCartBadge() {
+        const badge = document.querySelector<HTMLElement>("#cart-count");
+        if (!badge) return;
+
+        const render = (count: number) => {
+          const el = document.querySelector<HTMLElement>("#cart-count");
+          if (!el) return;
+          el.textContent = String(count);
+          el.classList.toggle("hidden", count === 0);
+          el.classList.toggle("flex", count > 0);
+        };
+
+        render(getCartCount());
+        if (!cartWatcherStarted) {
+          cartWatcherStarted = true;
+          onCartChange((lines) => render(lines.reduce((sum, l) => sum + l.quantity, 0)));
+        }
+      }
+
+      function initReveal() {
+        const items = document.querySelectorAll<HTMLElement>(".reveal, .reveal-3d, .kinetic");
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (reduceMotion || !("IntersectionObserver" in window)) {
+          items.forEach((el) => el.classList.add("is-visible"));
+          return;
+        }
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.15 },
+        );
+        items.forEach((el) => observer.observe(el));
+      }
+
+      function initCountup() {
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const counters = document.querySelectorAll<HTMLElement>("[data-countup]");
+
+        counters.forEach((el) => {
+          const target = Number(el.dataset.countup ?? "0");
+          if (!target || el.dataset.countupDone === "true") return;
+
+          const run = () => {
+            if (el.dataset.countupDone === "true") return;
+            el.dataset.countupDone = "true";
+            if (reduceMotion) {
+              el.textContent = `${target}+`;
+              return;
+            }
+            const duration = 1200;
+            const start = performance.now();
+            const step = (now: number) => {
+              const progress = Math.min((now - start) / duration, 1);
+              const value = Math.round(progress * target);
+              el.textContent = `${value}+`;
+              if (progress < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          };
+
+          if (reduceMotion || !("IntersectionObserver" in window)) {
+            run();
+          } else {
+            const counterObserver = new IntersectionObserver(
+              (entries) => {
+                for (const entry of entries) {
+                  if (entry.isIntersecting) {
+                    run();
+                    counterObserver.unobserve(entry.target);
+                  }
+                }
+              },
+              { threshold: 0.4 },
+            );
+            counterObserver.observe(el);
+          }
+        });
+      }
+
+      function initTilt() {
+        if (!window.matchMedia("(pointer: fine)").matches) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        document.querySelectorAll<HTMLElement>(".tilt").forEach((el) => {
+          el.addEventListener("pointermove", (e) => {
+            const rect = el.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width - 0.5;
+            const py = (e.clientY - rect.top) / rect.height - 0.5;
+            el.style.setProperty("--ry", `${px * 12}deg`);
+            el.style.setProperty("--rx", `${-py * 12}deg`);
+          });
+          el.addEventListener("pointerleave", () => {
+            el.style.setProperty("--rx", "0deg");
+            el.style.setProperty("--ry", "0deg");
+          });
+        });
+      }
+
+      function initMagnetic() {
+        if (!window.matchMedia("(pointer: fine)").matches) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        document.querySelectorAll<HTMLElement>(".magnetic").forEach((el) => {
+          el.addEventListener("pointermove", (e) => {
+            const rect = el.getBoundingClientRect();
+            const x = e.clientX - (rect.left + rect.width / 2);
+            const y = e.clientY - (rect.top + rect.height / 2);
+            el.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
+          });
+          el.addEventListener("pointerleave", () => {
+            el.style.transform = "translate(0, 0)";
+          });
+        });
+      }
+
+      let scrollProgressStarted = false;
+      function initScrollProgress() {
+        const update = () => {
+          const bar = document.querySelector<HTMLElement>("#scroll-progress");
+          if (!bar) return;
+          const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
+          bar.style.width = `${progress}%`;
+        };
+        update();
+        if (scrollProgressStarted) return;
+        scrollProgressStarted = true;
+        document.addEventListener("scroll", update, { passive: true });
+      }
+
+      function initMobileMenu() {
+        const button = document.querySelector<HTMLButtonElement>("#mobile-menu-button");
+        const menu = document.querySelector<HTMLElement>("#mobile-menu");
+        if (!button || !menu || button.dataset.bound === "true") return;
+        button.dataset.bound = "true";
+
+        const close = () => {
+          menu.classList.add("hidden");
+          button.setAttribute("aria-expanded", "false");
+        };
+
+        button.addEventListener("click", () => {
+          const isOpen = !menu.classList.contains("hidden");
+          menu.classList.toggle("hidden", isOpen);
+          button.setAttribute("aria-expanded", String(!isOpen));
+        });
+
+        menu.querySelectorAll("a").forEach((link) => link.addEventListener("click", close));
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") close();
+        });
+      }
+
+      function initThemeToggle() {
+        const button = document.querySelector<HTMLButtonElement>("#theme-toggle");
+        if (!button || button.dataset.bound === "true") return;
+        button.dataset.bound = "true";
+
+        button.addEventListener("click", () => {
+          const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+          const next = current === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try {
+            document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`;
+          } catch {
+            // ignore storage errors (private browsing, etc.)
+          }
+          initHeaderParticles();
+        });
+      }
+
+      function initAll() {
+        initReveal();
+        initCountup();
+        initTilt();
+        initMagnetic();
+        initScrollProgress();
+        initMobileMenu();
+        initThemeToggle();
+        initHeaderParticles();
+        initCartBadge();
+      }
+
+      initAll();
+      document.addEventListener("astro:page-load", initAll);
+      document.addEventListener("astro:before-swap", disposeHeaderParticles);
+    </script>
+  </body>
+</html>

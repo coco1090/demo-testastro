@@ -1,0 +1,48 @@
+---
+// /mentions-legales — static legal notice with clearly-fictional business
+// details (placeholder address/SIRET/etc.), required boilerplate for a
+// French business site; not wired to the CMS since this is regulatory text.
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import { ICONS } from "../lib/icons";
+---
+
+<Layout title="Mentions légales — Cabinet Dupont" description="Mentions légales du site du Cabinet Dupont.">
+  <section class="mx-auto max-w-3xl px-6 py-24">
+    <PageHeader icon={ICONS.legal} eyebrow="Informations légales">Mentions légales</PageHeader>
+
+    <div class="reveal mt-10 max-w-none space-y-8 text-ink-muted">
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Éditeur du site</h2>
+        <p class="mt-3">
+          Cabinet Dupont — Avocat au Barreau de Paris<br />
+          12 rue de la Paix, 75002 Paris, France<br />
+          Téléphone : 01 23 45 67 89<br />
+          Email : contact@cabinet-dupont.example.com<br />
+          Numéro de TVA intracommunautaire : FR00 000000000
+        </p>
+        <p class="mt-3 text-sm text-ink-muted">Site de démonstration — coordonnées fictives.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Directeur de la publication</h2>
+        <p class="mt-3">Le directeur de la publication est le représentant légal du Cabinet Dupont.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Hébergement</h2>
+        <p class="mt-3">Ce site est hébergé par un prestataire à définir lors de la mise en production. Les coordonnées de l'hébergeur seront précisées ici (raison sociale, adresse, contact).</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Propriété intellectuelle</h2>
+        <p class="mt-3">L'ensemble des contenus présents sur ce site (textes, images, logos) est protégé par le droit de la propriété intellectuelle. Toute reproduction, même partielle, est soumise à autorisation préalable.</p>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold font-serif text-ink">Données personnelles</h2>
+        <p class="mt-3">Le traitement des données personnelles collectées via ce site est décrit dans notre <a href="/confidentialite" class="text-accent underline hover:text-accent-dim">politique de confidentialité</a>.</p>
+      </div>
+    </div>
+  </section>
+</Layout>

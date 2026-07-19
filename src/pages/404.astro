@@ -1,0 +1,30 @@
+---
+// Astro's conventional 404 route (matches any unresolved path, French only —
+// see the README for why there's no localized /en/404). `noindex` so a
+// broken link never gets indexed as real content.
+import Layout from "../layouts/Layout.astro";
+import { ICONS } from "../lib/icons";
+---
+
+<Layout title="Page introuvable — Cabinet Dupont" description="La page demandée n'existe pas." noindex>
+  <section class="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-6 py-24 text-center">
+    <div class="reveal mx-auto mb-2 inline-flex h-12 w-12 items-center justify-center rounded-full border border-accent/30 bg-accent/5">
+      <svg class="h-5 w-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d={ICONS.notFound} />
+      </svg>
+    </div>
+    <p class="reveal font-serif text-6xl font-bold text-accent/70">404</p>
+    <h1 class="reveal mt-4 font-serif text-4xl font-bold tracking-tight text-ink md:text-5xl">
+      Cette page n'existe pas
+    </h1>
+    <p class="reveal mt-6 text-lg text-ink-muted">Le lien que vous avez suivi est peut-être obsolète, ou l'adresse a été mal saisie.</p>
+    <div class="reveal mt-10 flex flex-col gap-4 sm:flex-row">
+      <a href="/" class="magnetic rounded bg-accent px-6 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">
+        Retour à l'accueil
+      </a>
+      <a href="/contact" class="magnetic rounded border border-ink/20 px-6 py-3 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
+        Nous contacter
+      </a>
+    </div>
+  </section>
+</Layout>

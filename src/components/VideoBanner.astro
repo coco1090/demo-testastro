@@ -1,0 +1,123 @@
+---
+/**
+ * Full-bleed autoplaying video section for the homepage. The video is
+ * royalty-free stock footage (public/videos/, see the README's credits
+ * section) and is:
+ *  - never eagerly downloaded: `preload="none"` and no `src` on the
+ *    <source> until an IntersectionObserver confirms the section is close
+ *    to the viewport (see the script below), so it never competes with the
+ *    initial page load;
+ *  - paused-by-default and given no autoplaying loop at all under
+ *    `prefers-reduced-motion` (the pause button is hidden too, since WCAG
+ *    2.2.2 only requires a pause control for content that actually plays);
+ *  - always paired with a visible pause/play toggle otherwise, since an
+ *    auto-playing loop longer than a few seconds needs one regardless.
+ */
+interface Props {
+  eyebrow: string;
+  title: string;
+  text: string;
+  ctaLabel: string;
+  ctaHref: string;
+  pauseLabel: string;
+  playLabel: string;
+}
+
+const { eyebrow, title, text, ctaLabel, ctaHref, pauseLabel, playLabel } = Astro.props;
+---
+
+<section class="relative isolate flex min-h-[60vh] items-center justify-center overflow-hidden bg-black">
+  <video
+    id="banner-video"
+    class="absolute inset-0 h-full w-full object-cover opacity-90"
+    poster="/videos/library-bookshelf-poster.jpg"
+    muted
+    loop
+    playsinline
+    preload="none"
+    aria-hidden="true"
+  >
+    <source data-src="/videos/library-bookshelf.mp4" type="video/mp4" />
+  </video>
+  <div class="absolute inset-0 bg-black/65"></div>
+
+  <div class="reveal relative z-10 mx-auto max-w-2xl px-6 py-24 text-center">
+    <p class="text-sm font-semibold uppercase tracking-widest text-accent">{eyebrow}</p>
+    <h2 class="mt-4 font-serif text-3xl font-bold text-white md:text-4xl">{title}</h2>
+    <p class="mt-4 text-white/80">{text}</p>
+    <a href={ctaHref} class="magnetic mt-8 inline-block rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">
+      {ctaLabel}
+    </a>
+  </div>
+
+  <button
+    id="video-toggle"
+    type="button"
+    class="absolute bottom-4 right-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur transition hover:bg-black/60"
+    aria-label={pauseLabel}
+    data-pause-label={pauseLabel}
+    data-play-label={playLabel}
+  >
+    <svg class="video-icon-pause h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" /><rect x="14" y="5" width="4" height="14" /></svg>
+    <svg class="video-icon-play hidden h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+  </button>
+</section>
+
+<script>
+  function setupVideoBanner() {
+    const video = document.querySelector<HTMLVideoElement>("#banner-video");
+    const toggle = document.querySelector<HTMLButtonElement>("#video-toggle");
+    if (!video || !toggle || video.dataset.bound === "true") return;
+    video.dataset.bound = "true";
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduceMotion) {
+      // Static poster only: no autoplaying loop, nothing to pause/stop (WCAG 2.2.2).
+      toggle.style.display = "none";
+      return;
+    }
+
+    function loadAndPlay() {
+      const source = video?.querySelector<HTMLSourceElement>("source");
+      if (source && !source.getAttribute("src") && source.dataset.src) {
+        source.setAttribute("src", source.dataset.src);
+        video?.load();
+      }
+      video?.play().catch(() => {});
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            loadAndPlay();
+            observer.disconnect();
+          }
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(video);
+
+    const pauseIcon = toggle.querySelector<SVGElement>(".video-icon-pause");
+    const playIcon = toggle.querySelector<SVGElement>(".video-icon-play");
+
+    toggle.addEventListener("click", () => {
+      if (video.paused) {
+        video.play().catch(() => {});
+        toggle.setAttribute("aria-label", toggle.dataset.pauseLabel ?? "Pause");
+        pauseIcon?.classList.remove("hidden");
+        playIcon?.classList.add("hidden");
+      } else {
+        video.pause();
+        toggle.setAttribute("aria-label", toggle.dataset.playLabel ?? "Play");
+        pauseIcon?.classList.add("hidden");
+        playIcon?.classList.remove("hidden");
+      }
+    });
+  }
+
+  setupVideoBanner();
+  document.addEventListener("astro:page-load", setupVideoBanner);
+</script>

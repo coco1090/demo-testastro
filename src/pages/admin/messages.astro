@@ -1,0 +1,55 @@
+---
+// /admin/messages — inbox for src/pages/api/contact.ts submissions. The
+// mark-as-read/delete buttons call /api/admin/messages/[id].ts and just
+// reload the page on success rather than patching the DOM in place — simple
+// and correct at this scale, though less snappy than a live re-render.
+export const prerender = false;
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { messagesRepo } from "../../lib/db";
+
+const messages = messagesRepo.all();
+---
+
+<AdminLayout title="Messages" active="messages">
+  <h1 class="font-serif text-3xl font-bold text-ink">Messages reçus</h1>
+  <p class="mt-2 text-ink-muted">{messages.length} message(s) au total.</p>
+
+  <div class="mt-8 space-y-4">
+    {messages.length === 0 && <p class="text-ink-muted">Aucun message pour l'instant.</p>}
+    {messages.map((m) => (
+      <article class="paper-card rounded p-6" data-message-id={m.id}>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="font-semibold text-ink">{m.name} <span class="font-normal text-ink-muted">— {m.email}</span></p>
+            {m.subject && <p class="mt-1 text-sm text-ink-muted">Objet : {m.subject}</p>}
+            <p class="mt-1 text-xs text-ink-muted">{m.created_at}</p>
+          </div>
+          <span class={`rounded px-2 py-1 text-xs font-semibold uppercase ${m.status === "new" ? "bg-accent text-paper" : "bg-ink/10 text-ink-muted"}`}>
+            {m.status === "new" ? "Nouveau" : "Lu"}
+          </span>
+        </div>
+        <p class="mt-4 whitespace-pre-wrap text-sm text-ink">{m.message}</p>
+        <div class="mt-4 flex gap-3">
+          {m.status === "new" && <button class="mark-read-btn text-sm font-semibold text-accent hover:underline" data-id={m.id}>Marquer comme lu</button>}
+          <button class="delete-btn text-sm font-semibold text-ink-muted hover:text-accent hover:underline" data-id={m.id}>Supprimer</button>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>(".mark-read-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await fetch(`/api/admin/messages/${btn.dataset.id}`, { method: "PATCH" });
+        window.location.reload();
+      });
+    });
+    document.querySelectorAll<HTMLButtonElement>(".delete-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Supprimer ce message ?")) return;
+        await fetch(`/api/admin/messages/${btn.dataset.id}`, { method: "DELETE" });
+        window.location.reload();
+      });
+    });
+  </script>
+</AdminLayout>

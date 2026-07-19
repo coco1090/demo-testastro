@@ -1,0 +1,117 @@
+---
+// /domaines — the full practice-area list (the homepage only shows a
+// 3-item teaser of the same content). Static copy, not CMS-editable.
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import { ICONS } from "../lib/icons";
+
+const domaines = [
+  {
+    num: "01",
+    titre: "Conformité RGPD",
+    desc: "Audit, mise en conformité et accompagnement continu pour protéger les données de vos clients.",
+    points: [
+      "Audit de conformité et cartographie des traitements",
+      "Rédaction des registres, politiques de confidentialité et mentions légales",
+      "Accompagnement en cas de contrôle CNIL ou de violation de données",
+    ],
+  },
+  {
+    num: "02",
+    titre: "Contrats & CGU/CGV",
+    desc: "Rédaction et sécurisation de vos contrats, conditions générales et mentions légales.",
+    points: [
+      "Contrats SaaS, prestation de services et sous-traitance",
+      "CGU / CGV adaptées à votre modèle économique",
+      "Négociation et relecture de contrats commerciaux",
+    ],
+  },
+  {
+    num: "03",
+    titre: "Propriété intellectuelle",
+    desc: "Protection de vos marques, logiciels et créations face à la contrefaçon.",
+    points: [
+      "Dépôt et défense de marques",
+      "Protection des logiciels et bases de données",
+      "Action en cas de contrefaçon ou de concurrence déloyale",
+    ],
+  },
+  {
+    num: "04",
+    titre: "Cybersécurité & incidents",
+    desc: "Accompagnement juridique lors d'incidents de sécurité et gestion de crise.",
+    points: [
+      "Notification CNIL et information des personnes concernées",
+      "Coordination avec les équipes techniques lors d'un incident",
+      "Prévention contractuelle des risques cyber",
+    ],
+  },
+  {
+    num: "05",
+    titre: "E-commerce & marketplaces",
+    desc: "Sécurisation juridique des activités de vente en ligne.",
+    points: [
+      "Conformité du parcours d'achat (droit de rétractation, information précontractuelle)",
+      "Encadrement des places de marché et vendeurs tiers",
+      "Litiges consommateurs",
+    ],
+  },
+  {
+    num: "06",
+    titre: "Intelligence artificielle",
+    desc: "Conseil sur les enjeux juridiques liés au déploiement de solutions IA.",
+    points: [
+      "Conformité au règlement européen sur l'IA (AI Act)",
+      "Encadrement contractuel des fournisseurs d'IA",
+      "Articulation IA et protection des données personnelles",
+    ],
+  },
+];
+---
+
+<Layout
+  title="Domaines d'intervention — Cabinet Dupont"
+  description="Conformité RGPD, contrats, propriété intellectuelle, cybersécurité, e-commerce et IA : découvrez tous les domaines d'intervention du cabinet."
+>
+  <section class="mx-auto max-w-4xl px-6 py-24">
+    <PageHeader
+      icon={ICONS.domaines}
+      eyebrow="Expertise — Sommaire"
+      description="Une expertise ciblée sur les enjeux juridiques du numérique, pour accompagner entreprises et créateurs à chaque étape."
+    >
+      Domaines d'intervention
+    </PageHeader>
+
+    <div class="ornament my-16">
+      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5" /></svg>
+    </div>
+
+    <div class="divide-y divide-ink/10 border-t border-ink/10">
+      {domaines.map((d) => (
+        <article class="reveal grid gap-4 py-10 sm:grid-cols-[auto_1fr] sm:gap-10">
+          <span class="font-serif text-5xl font-bold text-accent/70">{d.num}</span>
+          <div>
+            <h2 class="font-serif text-2xl font-semibold text-ink">{d.titre}</h2>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">{d.desc}</p>
+            <ul class="mt-5 space-y-2">
+              {d.points.map((p) => (
+                <li class="flex gap-3 text-sm text-ink-muted">
+                  <span class="mt-2 h-1 w-4 flex-none bg-accent/60"></span>
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="reveal-3d tilt paper-card corner-frame mt-20 rounded px-8 py-12 text-center">
+      <h2 class="tilt-layer font-serif text-2xl font-bold tracking-tight text-ink">Un besoin qui ne figure pas ici ?</h2>
+      <p class="tilt-layer mt-3 text-ink-muted">Chaque situation est unique, parlons-en directement.</p>
+      <a href="/rendez-vous" class="tilt-layer magnetic mt-8 inline-block rounded bg-accent px-8 py-3 text-sm font-semibold text-paper transition hover:bg-accent-dim">
+        Prendre rendez-vous
+      </a>
+    </div>
+  </section>
+</Layout>

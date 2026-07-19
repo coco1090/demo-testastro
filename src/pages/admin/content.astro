@@ -1,0 +1,79 @@
+---
+// /admin/content — the mini-CMS editor: one form per language, both built
+// by looping over CONTENT_FIELDS (lib/content-fields.ts) so adding a new
+// editable field there automatically gets a matching input here. Saves via
+// /api/admin/content.ts, one language at a time.
+export const prerender = false;
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { CONTENT_FIELDS } from "../../lib/content-fields";
+import { getContent } from "../../lib/content";
+
+const fr = getContent("fr");
+const en = getContent("en");
+---
+
+<AdminLayout title="Contenu du site" active="content">
+  <h1 class="font-serif text-3xl font-bold text-ink">Contenu du site</h1>
+  <p class="mt-2 text-ink-muted">Modifiez les textes clés affichés sur le site public, en français et en anglais.</p>
+
+  <div class="mt-8 grid gap-10 lg:grid-cols-2">
+    <form id="content-form-fr" class="space-y-5" data-locale="fr">
+      <h2 class="font-serif text-xl font-semibold text-ink">Français</h2>
+      {CONTENT_FIELDS.map((field) => (
+        <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+          {field.label}
+          {field.type === "textarea" ? (
+            <textarea name={field.key} rows="3" class="rounded border border-ink/20 bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/10">{fr[field.key]}</textarea>
+          ) : (
+            <input type="text" name={field.key} value={fr[field.key]} class="rounded border border-ink/20 bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" />
+          )}
+        </label>
+      ))}
+      <button type="submit" class="rounded bg-accent px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent-dim">Enregistrer (FR)</button>
+      <p class="save-status text-sm" role="status" aria-live="polite"></p>
+    </form>
+
+    <form id="content-form-en" class="space-y-5" data-locale="en">
+      <h2 class="font-serif text-xl font-semibold text-ink">English</h2>
+      {CONTENT_FIELDS.map((field) => (
+        <label class="flex flex-col gap-2 text-sm font-medium text-ink">
+          {field.label}
+          {field.type === "textarea" ? (
+            <textarea name={field.key} rows="3" class="rounded border border-ink/20 bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/10">{en[field.key]}</textarea>
+          ) : (
+            <input type="text" name={field.key} value={en[field.key]} class="rounded border border-ink/20 bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" />
+          )}
+        </label>
+      ))}
+      <button type="submit" class="rounded bg-accent px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent-dim">Save (EN)</button>
+      <p class="save-status text-sm" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <script>
+    document.querySelectorAll<HTMLFormElement>("form[data-locale]").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const status = form.querySelector<HTMLParagraphElement>(".save-status");
+        const values = Object.fromEntries(new FormData(form).entries());
+        try {
+          const res = await fetch("/api/admin/content", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ locale: form.dataset.locale, values }),
+          });
+          const result = await res.json();
+          if (status) {
+            status.textContent = result.ok ? "Enregistré." : (result.error ?? "Erreur.");
+            status.className = `save-status text-sm ${result.ok ? "text-emerald-700" : "text-accent"}`;
+          }
+        } catch {
+          if (status) {
+            status.textContent = "Erreur réseau.";
+            status.className = "save-status text-sm text-accent";
+          }
+        }
+      });
+    });
+  </script>
+</AdminLayout>

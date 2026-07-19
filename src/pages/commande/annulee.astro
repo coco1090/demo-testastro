@@ -1,0 +1,22 @@
+---
+// /commande/annulee — Stripe's cancel_url target when a shopper backs out of
+// Checkout. The cart is intentionally left untouched (see /api/checkout.ts)
+// so they can resume where they left off.
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Paiement annulé — Cabinet Dupont" description="Votre paiement a été annulé." noindex>
+  <section class="mx-auto max-w-2xl px-6 py-24 text-center">
+    <p class="reveal text-sm font-semibold uppercase tracking-widest text-accent">Paiement annulé</p>
+    <h1 class="reveal mt-4 font-serif text-4xl font-bold tracking-tight text-ink">Votre commande n'a pas été finalisée</h1>
+    <p class="reveal mt-4 text-ink-muted">Aucun montant n'a été débité. Votre panier a été conservé, vous pouvez reprendre le paiement quand vous le souhaitez.</p>
+    <div class="reveal mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center">
+      <a href="/panier" class="magnetic rounded bg-accent px-8 py-3 text-center text-sm font-semibold text-paper transition hover:bg-accent-dim">
+        Retourner au panier
+      </a>
+      <a href="/tarifs" class="magnetic rounded border border-ink/20 px-8 py-3 text-center text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
+        Voir nos tarifs
+      </a>
+    </div>
+  </section>
+</Layout>

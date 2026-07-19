@@ -1,0 +1,46 @@
+---
+// /admin — dashboard landing page: a handful of at-a-glance counters (all
+// computed fresh on every load, no caching needed at this data volume) that
+// deep-link into the relevant section (messages, appointments, orders).
+export const prerender = false;
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { messagesRepo, appointmentsRepo, ordersRepo } from "../../lib/db";
+import { formatPrice } from "../../lib/products";
+
+const newMessages = messagesRepo.countNew();
+const upcoming = appointmentsRepo.upcomingCount();
+const totalMessages = messagesRepo.all().length;
+const orders = ordersRepo.all();
+const paidOrders = orders.filter((o) => o.status === "paid");
+const revenue = paidOrders.reduce((sum, o) => sum + o.amount_total, 0);
+---
+
+<AdminLayout title="Vue d'ensemble" active="overview">
+  <h1 class="font-serif text-3xl font-bold text-ink">Vue d'ensemble</h1>
+  <p class="mt-2 text-ink-muted">Aperçu rapide de l'activité du site.</p>
+
+  <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <a href="/admin/messages" class="paper-card block rounded p-6 transition hover:border-accent/40">
+      <p class="font-serif text-4xl font-bold text-accent">{newMessages}</p>
+      <p class="mt-1 text-sm text-ink-muted">nouveaux messages</p>
+    </a>
+    <a href="/admin/appointments" class="paper-card block rounded p-6 transition hover:border-accent/40">
+      <p class="font-serif text-4xl font-bold text-accent">{upcoming}</p>
+      <p class="mt-1 text-sm text-ink-muted">rendez-vous à venir</p>
+    </a>
+    <a href="/admin/commandes" class="paper-card block rounded p-6 transition hover:border-accent/40">
+      <p class="font-serif text-4xl font-bold text-accent">{orders.length}</p>
+      <p class="mt-1 text-sm text-ink-muted">commandes ({paidOrders.length} payées)</p>
+    </a>
+    <div class="paper-card rounded p-6">
+      <p class="font-serif text-4xl font-bold text-accent">{formatPrice(revenue)}</p>
+      <p class="mt-1 text-sm text-ink-muted">chiffre d'affaires encaissé</p>
+    </div>
+  </div>
+
+  <div class="mt-10 flex flex-wrap gap-4">
+    <a href="/admin/content" class="rounded bg-accent px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent-dim">Modifier le contenu du site</a>
+    <a href="/admin/appointments" class="rounded border border-ink/20 px-5 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">Voir le calendrier des RDV</a>
+    <a href="/admin/commandes" class="rounded border border-ink/20 px-5 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">Voir les commandes</a>
+  </div>
+</AdminLayout>

@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f7f0e0;
+  --color-paper-dim: #f0e4cc;
+  --color-surface: #fffbf3;
+  --color-ink: #241f19;
+  --color-ink-muted: #6f5c47;
+  --color-accent: #8a3324;
+  --color-accent-dim: #6b2519;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #211c16;
+  --color-paper-dim: #2b241b;
+  --color-surface: #332b20;
+  --color-ink: #f5ecd9;
+  --color-ink-muted: #b3a186;
+  --color-accent: #dd9d4a;
+  --color-accent-dim: #bc8339;
+}
+
+.theme-icon-sun {
+  display: none;
+}
+
+.theme-icon-moon {
+  display: inline-block;
+}
+
+:root[data-theme="dark"] .theme-icon-sun {
+  display: inline-block;
+}
+
+:root[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-paper);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-paper);
+}
+
+/* ---------- Paper grain overlay ---------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- Scroll reveal ---------- */
+@layer utilities {
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-3d {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(10deg) translateY(30px);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal-3d.is-visible {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0);
+  }
+}
+
+/* ---------- Kinetic word-by-word headline reveal ---------- */
+.kinetic .word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+
+.kinetic.is-visible .word {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- 3D tilt (driven by JS via --rx/--ry) ---------- */
+.tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+  will-change: transform;
+}
+
+.tilt:hover {
+  box-shadow: 0 30px 50px -25px rgba(32, 29, 25, 0.35);
+}
+
+.tilt-layer {
+  transform: translateZ(28px);
+}
+
+/* ---------- Magnetic buttons (driven by JS) ---------- */
+.magnetic {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+/* ---------- Ornamental section divider ---------- */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-accent);
+}
+
+.ornament::before,
+.ornament::after {
+  content: "";
+  height: 1px;
+  flex: 1 1 auto;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+/* ---------- Corner-bracket frame, like a certificate/seal ---------- */
+.corner-frame {
+  position: relative;
+}
+
+.corner-frame::before,
+.corner-frame::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-accent);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.corner-frame::before {
+  top: -7px;
+  left: -7px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.corner-frame::after {
+  bottom: -7px;
+  right: -7px;
+  border-left: none;
+  border-top: none;
+}
+
+/* ---------- Bordered "paper" surfaces ---------- */
+.paper-card {
+  background: var(--color-surface);
+  border: 1px solid rgba(32, 29, 25, 0.14);
+}
+
+:root[data-theme="dark"] .paper-card {
+  border-color: rgba(243, 237, 226, 0.12);
+}
+
+/* ---------- Nav underline ---------- */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 0;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.3s ease;
+}
+
+.nav-link:hover::after {
+  width: 100%;
+}
+
+/* ---------- Scroll progress bar ---------- */
+#scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--color-accent);
+  z-index: 100;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+/* ---------- Scrolling marquee banner ---------- */
+.marquee-track {
+  animation: marquee-scroll 26s linear infinite;
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Reduced motion: kill every animated/interactive effect ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal,
+  .reveal-3d,
+  .kinetic .word {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tilt {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .magnetic {
+    transition: none !important;
+  }
+
+  .marquee-track {
+    animation: none !important;
+  }
+}
